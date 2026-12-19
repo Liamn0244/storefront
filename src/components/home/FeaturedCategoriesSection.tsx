@@ -9,7 +9,7 @@ import { type RouteCountry, storeApiOptions } from "@/lib/codes";
 import { getCategories } from "@/lib/data/categories";
 
 /** Category cards on the home page. */
-const FEATURED_CATEGORY_LIMIT = 6;
+const FEATURED_CATEGORY_LIMIT = 8;
 /** Categories looked at to find ones with an image. */
 const FEATURED_CATEGORY_CANDIDATES = 48;
 
@@ -64,7 +64,7 @@ export async function FeaturedCategoriesSection({
                 src={imageUrl}
                 alt={category.name}
                 fill
-                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                sizes="(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw"
                 className="h-full w-full object-cover object-center transition duration-700 motion-reduce:transition-none group-hover:scale-[1.03]"
               />
             ) : (
@@ -92,7 +92,7 @@ export async function FeaturedCategoriesSection({
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-5 gap-y-10 px-5 sm:grid-cols-2 md:px-8 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 px-5 md:grid-cols-4 md:gap-x-5 md:px-8 xl:grid-cols-8 xl:gap-x-5">
         {content}
       </div>
     </section>

@@ -41,7 +41,7 @@ describe("FeaturedCategoriesSection", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("links up to six categories, those with an image first", async () => {
+  it("links up to eight categories, those with an image first", async () => {
     getCategories.mockResolvedValue({
       data: [
         category("1"),
@@ -51,6 +51,8 @@ describe("FeaturedCategoriesSection", () => {
         category("5"),
         category("6"),
         category("7"),
+        category("8"),
+        category("9"),
       ],
     });
 
@@ -64,6 +66,8 @@ describe("FeaturedCategoriesSection", () => {
       "/us/en/c/cat-4",
       "/us/en/c/cat-5",
       "/us/en/c/cat-6",
+      "/us/en/c/cat-7",
+      "/us/en/c/cat-8",
     ]);
     expect(screen.getByRole("img", { name: "Category 2" })).toHaveAttribute(
       "src",
@@ -72,6 +76,10 @@ describe("FeaturedCategoriesSection", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "featuredCategories" }),
     ).toBeInTheDocument();
+    const grid = links[0].parentElement;
+    expect(grid).toHaveClass("grid-cols-2");
+    expect(grid).toHaveClass("md:grid-cols-4");
+    expect(grid).toHaveClass("xl:grid-cols-8");
   });
 
   it("says so when the store has no categories", async () => {
