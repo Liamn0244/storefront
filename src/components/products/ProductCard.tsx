@@ -47,7 +47,7 @@ interface ProductCardProps {
 
 const PRODUCT_CARD_SIZES: Record<ProductCardVariant, string> = {
   default: "(min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
-  listing: "(min-width: 1280px) 25vw, (min-width: 768px) 33.333vw, 50vw",
+  listing: "(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw",
 };
 
 /** Whole percent the current price is below the struck-through one. */

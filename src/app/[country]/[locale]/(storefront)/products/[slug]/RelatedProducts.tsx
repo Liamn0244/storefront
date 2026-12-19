@@ -67,7 +67,7 @@ export async function RelatedProducts({
       >
         {t("relatedProducts")}
       </h2>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 xl:grid-cols-8 xl:gap-x-5">
         {products.map((product) => (
           <ProductCard
             key={product.id}

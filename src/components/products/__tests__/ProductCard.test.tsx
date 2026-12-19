@@ -168,6 +168,17 @@ describe("ProductCard", () => {
     expect(screen.getByText("$25.00")).toHaveClass("line-through", "text-sm");
   });
 
+  it("uses smaller listing image sizes on xl screens", () => {
+    render(
+      <ProductCard product={baseProduct} basePath="/us/en" variant="listing" />,
+    );
+
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "sizes",
+      "(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw",
+    );
+  });
+
   it("uses empty basePath by default", () => {
     render(<ProductCard product={baseProduct} />);
 

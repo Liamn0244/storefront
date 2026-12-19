@@ -61,7 +61,7 @@ describe("GET product listing Markdown", () => {
     // The page's arguments for a guest, down to the trailing undefined
     // token, so both share a cache entry.
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
-      { limit: 12, fields: PRODUCT_CARD_FIELDS, page: 1 },
+      { limit: 16, fields: PRODUCT_CARD_FIELDS, page: 1 },
       { locale: "en", country: "US" },
       DEFAULT_SURFACE,
       undefined,
@@ -82,7 +82,7 @@ describe("GET product listing Markdown", () => {
     const text = await response.text();
 
     expect(api.listProducts.mock.calls[0][0]).toStrictEqual({
-      limit: 12,
+      limit: 16,
       search: "red tee",
       fields: PRODUCT_CARD_FIELDS,
       page: 2,
