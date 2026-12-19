@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
+import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 import { ArrowLeft, ArrowRight } from "@/components/ui/icons";
 
 interface ProductCarouselProps {
@@ -48,6 +49,14 @@ function getExtraLargeSnapshot(): boolean {
 }
 
 function getExtraLargeServerSnapshot(): boolean {
+  return false;
+}
+
+function getHydratedSnapshot(): boolean {
+  return true;
+}
+
+function getHydratedServerSnapshot(): boolean {
   return false;
 }
 
@@ -108,11 +117,32 @@ function DesktopCarousel({
   nextLabel,
 }: CarouselLayoutProps & { previousLabel: string; nextLabel: string }) {
   const [pageIndex, setPageIndex] = useState(0);
+  const hasHydrated = useSyncExternalStore(
+    subscribeToExtraLarge,
+    getHydratedSnapshot,
+    getHydratedServerSnapshot,
+  );
   const isExtraLarge = useSyncExternalStore(
     subscribeToExtraLarge,
     getExtraLargeSnapshot,
     getExtraLargeServerSnapshot,
   );
+  if (!hasHydrated) {
+    return (
+      <div className="relative hidden px-8 lg:block">
+        <div className="grid grid-cols-4 gap-5 xl:hidden">
+          {[...Array(DESKTOP_MEDIUM_PRODUCTS_PER_PAGE)].map((_, i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
+        </div>
+        <div className="hidden grid-cols-8 gap-5 xl:grid">
+          {[...Array(DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE)].map((_, i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   const productsPerPage = isExtraLarge
     ? DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE
     : DESKTOP_MEDIUM_PRODUCTS_PER_PAGE;

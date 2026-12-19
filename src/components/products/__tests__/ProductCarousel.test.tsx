@@ -1,5 +1,6 @@
 import type { Product } from "@spree/sdk";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
@@ -25,6 +26,15 @@ function products(count: number): Product[] {
 }
 
 describe("ProductCarousel", () => {
+  it("uses a desktop skeleton until the viewport is known", () => {
+    const html = renderToString(
+      <ProductCarousel products={products(16)} basePath="/us/en" />,
+    );
+
+    expect(html.match(/<h3/g)).toHaveLength(16);
+    expect(html.match(/data-skeleton=/g)).toHaveLength(12);
+  });
+
   it("uses four desktop skeleton cards below xl and eight at xl", () => {
     const { container } = render(<ProductCarouselSkeleton />);
     const medium = container.querySelector(
