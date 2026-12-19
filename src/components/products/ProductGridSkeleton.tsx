@@ -1,7 +1,8 @@
+import { LISTING_PAGE_SIZE } from "@/lib/data/cached";
 import { ProductCardSkeleton } from "./ProductCardSkeleton";
 import { PRODUCT_GRID_CLASS_NAME } from "./ProductGrid";
 
-const SKELETON_CARDS = Array.from({ length: 8 }, (_, i) => i);
+const SKELETON_CARDS = Array.from({ length: LISTING_PAGE_SIZE }, (_, i) => i);
 
 export function ProductGridSkeleton() {
   return (
