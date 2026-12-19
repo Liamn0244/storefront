@@ -8,7 +8,12 @@ import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 export function ProductCarouselSkeleton(): React.JSX.Element {
   return (
     <div>
-      <div className="hidden grid-cols-4 gap-5 px-8 lg:grid xl:grid-cols-8">
+      <div className="hidden grid-cols-4 gap-5 px-8 lg:grid xl:hidden">
+        {[...Array(4)].map((_, i) => (
+          <ProductCardSkeleton key={i} />
+        ))}
+      </div>
+      <div className="hidden grid-cols-8 gap-5 px-8 xl:grid">
         {[...Array(8)].map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}

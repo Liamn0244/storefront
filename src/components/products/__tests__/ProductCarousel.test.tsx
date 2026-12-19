@@ -10,7 +10,11 @@ vi.mock("@/components/products/ProductCard", () => ({
     <h3 data-index={index}>{product.name}</h3>
   ),
 }));
+vi.mock("@/components/products/ProductCardSkeleton", () => ({
+  ProductCardSkeleton: () => <div data-skeleton="" />,
+}));
 
+import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { ProductCarousel } from "@/components/products/ProductCarousel";
 
 function products(count: number): Product[] {
@@ -21,6 +25,17 @@ function products(count: number): Product[] {
 }
 
 describe("ProductCarousel", () => {
+  it("uses four desktop skeleton cards below xl and eight at xl", () => {
+    const { container } = render(<ProductCarouselSkeleton />);
+    const medium = container.querySelector(
+      ".lg\\:grid.xl\\:hidden",
+    ) as HTMLElement;
+    const extraLarge = container.querySelector(".xl\\:grid") as HTMLElement;
+
+    expect(medium.children).toHaveLength(4);
+    expect(extraLarge.children).toHaveLength(8);
+  });
+
   it("pages through four cards at a time on desktop", () => {
     const { container } = render(
       <ProductCarousel products={products(6)} basePath="/us/en" />,
