@@ -80,6 +80,11 @@ describe("FeaturedCategoriesSection", () => {
     expect(grid).toHaveClass("grid-cols-2");
     expect(grid).toHaveClass("md:grid-cols-4");
     expect(grid).toHaveClass("xl:grid-cols-8");
+    const section = screen
+      .getByRole("heading", { level: 2 })
+      .closest("section");
+    expect(section).toHaveClass("mt-16");
+    expect(section).toHaveClass("md:mt-24");
   });
 
   it("says so when the store has no categories", async () => {

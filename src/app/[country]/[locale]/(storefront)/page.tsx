@@ -50,28 +50,24 @@ export default async function HomePage({ params }: HomePageProps) {
         locale={locale}
         collection={heroCollection}
       />
-      <Suspense
-        fallback={
-          <div className="py-16 md:py-24">
-            <ProductCarouselSkeleton />
-          </div>
-        }
-      >
-        <CollectionCarouselsSection
-          basePath={basePath}
-          locale={locale}
-          country={country}
-          currency={currency}
-        />
-      </Suspense>
-      <Suspense>
-        <FeaturedCategoriesSection
-          basePath={basePath}
-          locale={locale}
-          country={country}
-        />
-      </Suspense>
-      <WholesaleSection basePath={basePath} locale={locale} />
+      <div className="py-16 md:py-24">
+        <Suspense fallback={<ProductCarouselSkeleton />}>
+          <CollectionCarouselsSection
+            basePath={basePath}
+            locale={locale}
+            country={country}
+            currency={currency}
+          />
+        </Suspense>
+        <Suspense>
+          <FeaturedCategoriesSection
+            basePath={basePath}
+            locale={locale}
+            country={country}
+          />
+        </Suspense>
+        <WholesaleSection basePath={basePath} locale={locale} />
+      </div>
     </div>
   );
 }

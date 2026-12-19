@@ -43,7 +43,7 @@ export async function WholesaleSection({
   return (
     <section
       aria-labelledby="home-wholesale"
-      className="bg-background py-16 md:py-24"
+      className="mt-16 bg-background md:mt-24"
     >
       <div className="px-5 pb-8 md:px-8 md:pb-10">
         <h2

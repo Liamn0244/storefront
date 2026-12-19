@@ -85,7 +85,7 @@ export async function FeaturedCategoriesSection({
   }
 
   return (
-    <section className="bg-background py-16 md:py-24">
+    <section className="mt-16 bg-background md:mt-24">
       <div className="px-5 pb-8 md:px-8 md:pb-10">
         <h2 className="text-2xl font-light tracking-tight text-foreground md:text-3xl">
           {t("featuredCategories")}

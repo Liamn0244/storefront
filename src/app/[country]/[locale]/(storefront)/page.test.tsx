@@ -62,4 +62,19 @@ describe("HomePage", () => {
 
     expect(children.some((child) => child.type === JsonLd)).toBe(false);
   });
+
+  it("uses page padding for the first and last home section rhythm", async () => {
+    getStore.mockResolvedValue({ id: "store_1", name: "Acme" });
+
+    const children = await renderHomePage();
+    const content = children.find((child) => {
+      if (typeof child.type !== "string") return false;
+      const props = child.props as { className?: unknown };
+      return (
+        typeof props.className === "string" && props.className.includes("py-16")
+      );
+    }) as ReactElement<{ className: string; children: ReactNode }> | undefined;
+
+    expect(content?.props.className).toBe("py-16 md:py-24");
+  });
 });

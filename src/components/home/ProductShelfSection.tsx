@@ -25,7 +25,7 @@ export function ProductShelfSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="featured-products bg-background py-16 md:py-24 [&+&]:pt-0"
+      className="featured-products bg-background [&+&]:mt-16 md:[&+&]:mt-24"
     >
       <div className="flex items-end justify-between gap-4 px-5 pb-8 md:px-8 md:pb-10">
         <h2
