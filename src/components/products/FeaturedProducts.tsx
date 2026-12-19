@@ -11,8 +11,8 @@ import {
 import { cachedListProducts } from "@/lib/data/products";
 import { getLiveAccessToken } from "@/lib/spree";
 
-/** Two desktop pages of six. */
-const FEATURED_PRODUCTS_LIMIT = 12;
+/** Two extra-large desktop pages of eight, or four medium pages of four. */
+const FEATURED_PRODUCTS_LIMIT = 16;
 
 interface FeaturedProductsProps {
   basePath: string;

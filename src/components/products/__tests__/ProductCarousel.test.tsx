@@ -49,6 +49,30 @@ describe("ProductCarousel", () => {
     ).toBeInTheDocument();
   });
 
+  it("pages through eight cards at a time at extra-large widths", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(min-width: 80rem)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    const { container } = render(
+      <ProductCarousel products={products(16)} basePath="/us/en" />,
+    );
+    const desktop = container.querySelector(".lg\\:block") as HTMLElement;
+    const pages = desktop.querySelectorAll(".xl\\:grid-cols-8");
+
+    expect(pages).toHaveLength(2);
+    expect(
+      within(pages[0] as HTMLElement).getAllByRole("heading"),
+    ).toHaveLength(8);
+    expect(pages[1]).toHaveAttribute("inert");
+  });
+
   it("shows no page buttons when one page holds every card", () => {
     render(<ProductCarousel products={products(4)} basePath="/us/en" />);
 

@@ -2,14 +2,14 @@ import dynamic from "next/dynamic";
 import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 
 /**
- * Shelf placeholder in the carousel's layouts: four cards on desktop, a
- * horizontal row below `lg`.
+ * Shelf placeholder in the carousel's layouts: four cards below xl,
+ * eight cards at xl and above, and a horizontal row below lg.
  */
 export function ProductCarouselSkeleton(): React.JSX.Element {
   return (
     <div>
-      <div className="hidden grid-cols-4 gap-5 px-8 lg:grid">
-        {[...Array(4)].map((_, i) => (
+      <div className="hidden grid-cols-4 gap-5 px-8 lg:grid xl:grid-cols-8">
+        {[...Array(8)].map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
       </div>
