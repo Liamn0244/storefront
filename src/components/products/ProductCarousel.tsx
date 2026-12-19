@@ -8,6 +8,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ArrowLeft, ArrowRight } from "@/components/ui/icons";
@@ -28,7 +29,27 @@ interface ProductCarouselProps {
 }
 
 /** Cards on one desktop page of the carousel. */
-const DESKTOP_PRODUCTS_PER_PAGE = 4;
+const DESKTOP_MEDIUM_PRODUCTS_PER_PAGE = 4;
+const DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE = 8;
+const EXTRA_LARGE_MEDIA_QUERY = "(min-width: 80rem)";
+
+function subscribeToExtraLarge(callback: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mediaQuery = window.matchMedia(EXTRA_LARGE_MEDIA_QUERY);
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+}
+
+function getExtraLargeSnapshot(): boolean {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(EXTRA_LARGE_MEDIA_QUERY).matches
+  );
+}
+
+function getExtraLargeServerSnapshot(): boolean {
+  return false;
+}
 
 const PAGE_BUTTON_CLASS =
   "absolute top-[calc(50%-2.5rem)] z-30 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground";
@@ -57,6 +78,7 @@ export function ProductCarousel({
       listId={listId}
       listName={listName}
       currency={currency}
+      variant="carousel"
       fetchPriority={prioritizeFirst && index === 0 ? "high" : undefined}
     />
   );
@@ -86,13 +108,17 @@ function DesktopCarousel({
   nextLabel,
 }: CarouselLayoutProps & { previousLabel: string; nextLabel: string }) {
   const [pageIndex, setPageIndex] = useState(0);
+  const isExtraLarge = useSyncExternalStore(
+    subscribeToExtraLarge,
+    getExtraLargeSnapshot,
+    getExtraLargeServerSnapshot,
+  );
+  const productsPerPage = isExtraLarge
+    ? DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE
+    : DESKTOP_MEDIUM_PRODUCTS_PER_PAGE;
   const pages: Product[][] = [];
-  for (
-    let start = 0;
-    start < products.length;
-    start += DESKTOP_PRODUCTS_PER_PAGE
-  ) {
-    pages.push(products.slice(start, start + DESKTOP_PRODUCTS_PER_PAGE));
+  for (let start = 0; start < products.length; start += productsPerPage) {
+    pages.push(products.slice(start, start + productsPerPage));
   }
   const currentPage = Math.min(pageIndex, Math.max(pages.length - 1, 0));
   const hasPrevious = currentPage > 0;
@@ -108,15 +134,12 @@ function DesktopCarousel({
           {pages.map((page, pageNumber) => (
             <div
               key={pageNumber}
-              className="grid min-w-full grid-cols-4 gap-5"
+              className="grid min-w-full grid-cols-4 gap-5 xl:grid-cols-8"
               inert={pageNumber !== currentPage}
             >
               {page.map((product, i) => (
                 <Fragment key={product.id}>
-                  {renderCard(
-                    product,
-                    pageNumber * DESKTOP_PRODUCTS_PER_PAGE + i,
-                  )}
+                  {renderCard(product, pageNumber * productsPerPage + i)}
                 </Fragment>
               ))}
             </div>

@@ -25,7 +25,7 @@ import {
  * phone. Both look and behave the same; swatches and the hover image show
  * wherever the product's variants and media were fetched.
  */
-type ProductCardVariant = "default" | "listing";
+type ProductCardVariant = "default" | "listing" | "carousel";
 
 interface ProductCardProps {
   product: Product;
@@ -48,6 +48,8 @@ interface ProductCardProps {
 const PRODUCT_CARD_SIZES: Record<ProductCardVariant, string> = {
   default: "(min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
   listing: "(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw",
+  carousel:
+    "(min-width: 1280px) 12.5vw, (min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
 };
 
 /** Whole percent the current price is below the struck-through one. */

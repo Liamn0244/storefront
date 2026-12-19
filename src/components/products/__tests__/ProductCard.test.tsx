@@ -179,6 +179,21 @@ describe("ProductCard", () => {
     );
   });
 
+  it("uses carousel image sizes for four and eight desktop columns", () => {
+    render(
+      <ProductCard
+        product={baseProduct}
+        basePath="/us/en"
+        variant="carousel"
+      />,
+    );
+
+    expect(screen.getByRole("img")).toHaveAttribute(
+      "sizes",
+      "(min-width: 1280px) 12.5vw, (min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
+    );
+  });
+
   it("uses empty basePath by default", () => {
     render(<ProductCard product={baseProduct} />);
 

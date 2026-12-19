@@ -10,7 +10,11 @@ vi.mock("@/components/products/ProductCard", () => ({
     <h3 data-index={index}>{product.name}</h3>
   ),
 }));
+vi.mock("@/components/products/ProductCardSkeleton", () => ({
+  ProductCardSkeleton: () => <div data-skeleton="" />,
+}));
 
+import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { ProductCarousel } from "@/components/products/ProductCarousel";
 
 function products(count: number): Product[] {
@@ -21,6 +25,17 @@ function products(count: number): Product[] {
 }
 
 describe("ProductCarousel", () => {
+  it("uses four desktop skeleton cards below xl and eight at xl", () => {
+    const { container } = render(<ProductCarouselSkeleton />);
+    const medium = container.querySelector(
+      ".lg\\:grid.xl\\:hidden",
+    ) as HTMLElement;
+    const extraLarge = container.querySelector(".xl\\:grid") as HTMLElement;
+
+    expect(medium.children).toHaveLength(4);
+    expect(extraLarge.children).toHaveLength(8);
+  });
+
   it("pages through four cards at a time on desktop", () => {
     const { container } = render(
       <ProductCarousel products={products(6)} basePath="/us/en" />,
@@ -47,6 +62,30 @@ describe("ProductCarousel", () => {
     expect(
       screen.getByRole("button", { name: "carouselPrev" }),
     ).toBeInTheDocument();
+  });
+
+  it("pages through eight cards at a time at extra-large widths", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(min-width: 80rem)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    const { container } = render(
+      <ProductCarousel products={products(16)} basePath="/us/en" />,
+    );
+    const desktop = container.querySelector(".lg\\:block") as HTMLElement;
+    const pages = desktop.querySelectorAll(".xl\\:grid-cols-8");
+
+    expect(pages).toHaveLength(2);
+    expect(
+      within(pages[0] as HTMLElement).getAllByRole("heading"),
+    ).toHaveLength(8);
+    expect(pages[1]).toHaveAttribute("inert");
   });
 
   it("shows no page buttons when one page holds every card", () => {
