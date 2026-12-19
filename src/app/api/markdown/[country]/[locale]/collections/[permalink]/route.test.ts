@@ -72,7 +72,7 @@ describe("GET collection Markdown", () => {
     });
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
       "coll_1",
-      { limit: 12, fields: PRODUCT_CARD_FIELDS, page: 2 },
+      { limit: 16, fields: PRODUCT_CARD_FIELDS, page: 2 },
       { locale: "en", country: "US" },
       undefined,
     ]);

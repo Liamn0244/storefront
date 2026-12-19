@@ -5,6 +5,7 @@ import {
   getInitialCardVariantId,
   getProductColorVariants,
   isColorOption,
+  RELATED_PRODUCTS_LIMIT,
   selectRelatedProducts,
 } from "@/lib/utils/product-card";
 
@@ -44,6 +45,10 @@ function variant(
 }
 
 describe("selectRelatedProducts", () => {
+  it("shows eight related products", () => {
+    expect(RELATED_PRODUCTS_LIMIT).toBe(8);
+  });
+
   const products = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
 
   it("drops the current product and keeps the first ones up to the limit", () => {

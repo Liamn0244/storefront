@@ -81,7 +81,7 @@ describe("GET category Markdown", () => {
     expect(api.listProducts.mock.calls[0]).toStrictEqual([
       "ctg_1",
       {
-        limit: 12,
+        limit: 16,
         in_category: "ctg_1",
         fields: PRODUCT_CARD_FIELDS,
         page: 1,
