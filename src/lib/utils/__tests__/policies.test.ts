@@ -42,9 +42,23 @@ describe("resolvePolicyLinks", () => {
     ).toEqual(["datenschutz"]);
   });
 
+  it("matches policy names with or without accents", () => {
+    const policies = [
+      policy("pol-privacy", "Politique de confidentialité", "confidentialite"),
+    ];
+
+    expect(
+      resolvePolicyLinks(policies, {
+        privacyPolicy: "Politique de confidentialite",
+      }).map(({ slug }) => slug),
+    ).toEqual(["confidentialite"]);
+  });
+
   it("omits policies that the store does not publish", () => {
     expect(
-      resolvePolicyLinks([policy("pol-privacy", "Privacy Policy", "privacy")]),
-    ).toEqual([policy("pol-privacy", "Privacy Policy", "privacy")]);
+      resolvePolicyLinks([
+        policy("pol-custom", "Custom Policy", "custom-policy"),
+      ]),
+    ).toEqual([]);
   });
 });

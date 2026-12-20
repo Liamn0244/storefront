@@ -40,5 +40,5 @@ export function resolvePolicyLinks(
 }
 
 function normalizePolicyText(value: string): string {
-  return value.normalize("NFKD").toLowerCase().trim();
+  return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
