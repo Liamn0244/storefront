@@ -218,15 +218,7 @@ export async function Footer({
             </div>
 
             <p className="text-sm font-light text-muted-foreground">
-              &copy; <CurrentYear /> {storeName}. {t("poweredBy")}{" "}
-              <Link
-                href="https://spreecommerce.org"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-1 underline-offset-4 hover:text-foreground"
-              >
-                Spree Commerce
-              </Link>
+              &copy; <CurrentYear /> {storeName}.
             </p>
           </div>
         </div>
