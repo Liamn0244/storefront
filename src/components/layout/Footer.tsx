@@ -13,12 +13,6 @@ import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
 import { resolvePolicyLinks } from "@/lib/utils/policies";
 import { CurrentYear } from "./CurrentYear";
 
-// Demo-only: Remove for production.
-const githubUrl = "https://github.com/spree/storefront";
-const quickstartUrl =
-  "https://spreecommerce.org/docs/developer/getting-started/quickstart";
-const learnMoreUrl = "https://spreecommerce.org";
-
 const LazyRegionPreferences = dynamic(
   () =>
     import("@/components/layout/RegionPreferences").then((mod) => ({
@@ -125,7 +119,7 @@ export async function Footer({
     <footer className="border-t border-border bg-background text-foreground">
       <div className="w-full px-5 pt-16 pb-10 md:px-8 lg:pt-20 lg:pb-12">
         <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(24rem,1.2fr)] lg:gap-x-10 lg:gap-y-10 lg:space-y-0 xl:gap-x-16">
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-3 lg:gap-x-10 xl:gap-x-16">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 lg:grid-cols-2 lg:gap-x-10 xl:gap-x-16">
             <FooterColumn title={t("shop")}>
               <li>
                 <FooterLink href={`${basePath}/products`}>
@@ -168,25 +162,6 @@ export async function Footer({
                   </FooterLink>
                 </li>
               )}
-            </FooterColumn>
-
-            {/* Demo-only: Remove for production. */}
-            <FooterColumn title={t("resources")}>
-              <li>
-                <FooterLink href={githubUrl} external>
-                  {t("forkOnGithub")}
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href={quickstartUrl} external>
-                  {t("quickstartGuide")}
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href={learnMoreUrl} external>
-                  {t("learnMore")}
-                </FooterLink>
-              </li>
             </FooterColumn>
           </div>
 

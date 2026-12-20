@@ -19,6 +19,15 @@ function productNames(page: Page) {
 }
 
 test.describe("home page", () => {
+  test("does not show demo resources in the footer", async ({ page }) => {
+    await page.goto(BASE_PATH);
+
+    const footer = page.getByRole("contentinfo");
+    await expect(
+      footer.getByRole("heading", { name: "Resources" }),
+    ).toHaveCount(0);
+  });
+
   test("shows the copyright without Spree branding", async ({ page }) => {
     await page.goto(BASE_PATH);
 
