@@ -735,6 +735,9 @@
   "policies": {
     "policyNotFound": "Politique introuvable",
     "noContent": "Aucun contenu disponible pour cette politique.",
+    "contactUs": "Nous contacter",
+    "cookiePolicy": "Politique relative aux cookies",
+    "dmcaPolicy": "Politique DMCA",
     "shippingPolicy": "Politique de livraison",
     "privacyPolicy": "Politique de confidentialite",
     "returnsPolicy": "Politique de retour",

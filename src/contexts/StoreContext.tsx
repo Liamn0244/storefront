@@ -1,6 +1,12 @@
 "use client";
 
-import type { Country, CurrencyCode, LocaleCode, Market } from "@spree/sdk";
+import type {
+  Country,
+  CurrencyCode,
+  LocaleCode,
+  Market,
+  Policy,
+} from "@spree/sdk";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { type RouteCountry, routeCountryOf } from "@/lib/codes";
 import { sortByCountryName } from "@/lib/utils/format";
@@ -22,6 +28,7 @@ interface StoreContextValue {
   currency: CurrencyCode;
   countries: CountryWithMarket[];
   loading: boolean;
+  policies: Policy[];
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -35,6 +42,7 @@ interface StoreProviderProps {
   storeName: string;
   /** The store's logo from the Store API, if one is uploaded. */
   storeLogoUrl?: string | null;
+  policies?: Policy[];
 }
 
 /** Build a flat country list from markets, enriching each country with market info. */
@@ -83,6 +91,7 @@ export function StoreProvider({
   initialMarkets,
   storeName,
   storeLogoUrl = null,
+  policies = [],
 }: StoreProviderProps) {
   const countries = useMemo(
     () => buildCountriesFromMarkets(initialMarkets, initialLocale),
@@ -113,8 +122,9 @@ export function StoreProvider({
       currency,
       countries,
       loading: false,
+      policies,
     }),
-    [storeName, storeLogoUrl, country, locale, currency, countries],
+    [storeName, storeLogoUrl, country, locale, currency, countries, policies],
   );
 
   return (

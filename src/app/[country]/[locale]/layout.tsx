@@ -32,8 +32,13 @@ import {
   REQUEST_PATHNAME_HEADER,
   REQUEST_SEARCH_HEADER,
 } from "@/i18n/routing";
-import { type RouteCountry, toRouteCountry } from "@/lib/codes";
+import {
+  type RouteCountry,
+  storeApiOptions,
+  toRouteCountry,
+} from "@/lib/codes";
 import { getStorefrontMarkets } from "@/lib/data/markets";
+import { listPolicies } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
 import { generateStoreMetadata } from "@/lib/metadata/store";
 import { storeViewport } from "@/lib/metadata/viewport";
@@ -200,7 +205,7 @@ interface CountryLocaleProvidersProps {
   store: Store;
 }
 
-export function CountryLocaleProviders({
+export async function CountryLocaleProviders({
   children,
   country,
   locale,
@@ -208,6 +213,14 @@ export function CountryLocaleProviders({
   messages,
   store,
 }: CountryLocaleProvidersProps) {
+  const policies = await listPolicies(
+    storeApiOptions({ country, locale }),
+  ).catch((error) => {
+    unstable_rethrow(error);
+    console.error("CountryLocaleProviders: failed to load policies", error);
+    return [];
+  });
+
   return (
     <NextIntlClientProvider messages={messages} locale={locale}>
       <StoreProvider
@@ -216,6 +229,7 @@ export function CountryLocaleProviders({
         initialMarkets={markets.map(withRoutableLocales)}
         storeName={store.name}
         storeLogoUrl={store.logo_url}
+        policies={policies}
       >
         <AuthProvider>
           <CartProvider>
