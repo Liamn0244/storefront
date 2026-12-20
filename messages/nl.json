@@ -735,6 +735,9 @@
   "policies": {
     "policyNotFound": "Beleid niet gevonden",
     "noContent": "Er is geen inhoud beschikbaar voor dit beleid.",
+    "contactUs": "Contact",
+    "cookiePolicy": "Cookiebeleid",
+    "dmcaPolicy": "DMCA-beleid",
     "shippingPolicy": "Verzendbeleid",
     "privacyPolicy": "Privacybeleid",
     "returnsPolicy": "Retourbeleid",

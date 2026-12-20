@@ -735,6 +735,9 @@
   "policies": {
     "policyNotFound": "Richtlinie nicht gefunden",
     "noContent": "Für diese Richtlinie sind keine Inhalte verfügbar.",
+    "contactUs": "Kontakt",
+    "cookiePolicy": "Cookie-Richtlinie",
+    "dmcaPolicy": "DMCA-Richtlinie",
     "shippingPolicy": "Versandrichtlinie",
     "privacyPolicy": "Datenschutzrichtlinie",
     "returnsPolicy": "Rückgaberichtlinie",
