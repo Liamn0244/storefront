@@ -19,6 +19,18 @@ function productNames(page: Page) {
 }
 
 test.describe("home page", () => {
+  test("shows the copyright without Spree branding", async ({ page }) => {
+    await page.goto(BASE_PATH);
+
+    const footer = page.getByRole("contentinfo");
+    const copyright = footer.locator("p").filter({
+      hasText: /^© \d{4} .+\.$/,
+    });
+
+    await expect(copyright).toBeVisible();
+    await expect(copyright).not.toContainText(/powered by|spree commerce/i);
+  });
+
   test("shows product shelves that open their product page", async ({
     page,
   }) => {
