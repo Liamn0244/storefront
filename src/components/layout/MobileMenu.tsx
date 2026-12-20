@@ -340,13 +340,6 @@ export function MobileMenu({
                   >
                     {t("wishlist")}
                   </Link>
-                  <Link
-                    href={`${basePath}/#contact`}
-                    onClick={close}
-                    className={secondaryLinkClass}
-                  >
-                    {t("contact")}
-                  </Link>
                 </div>
               </div>
               <div className="min-h-14">
