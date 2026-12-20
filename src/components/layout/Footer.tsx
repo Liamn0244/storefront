@@ -1,13 +1,16 @@
 import type { Category } from "@spree/sdk";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { chromeLinkClass } from "@/components/layout/link-styles";
 import { NewsletterSignup } from "@/components/layout/NewsletterSignup";
-import { POLICY_LINKS } from "@/lib/constants/policies";
+import { type RouteCountry, storeApiOptions } from "@/lib/codes";
+import { listPolicies } from "@/lib/data/policies";
 import { getStore } from "@/lib/data/store";
 import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import { resolvePolicyLinks } from "@/lib/utils/policies";
 import { CurrentYear } from "./CurrentYear";
 
 // Demo-only: Remove for production.
@@ -66,6 +69,7 @@ function FooterColumn({
 
 interface FooterProps {
   basePath: string;
+  country: RouteCountry;
   locale: Locale;
   categoryLinks: ReactNode;
 }
@@ -88,13 +92,32 @@ export function FooterCategoryLinks({
   ));
 }
 
-export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
-  const [t, tn, tp, { name: storeName }] = await Promise.all([
+export async function Footer({
+  basePath,
+  country,
+  locale,
+  categoryLinks,
+}: FooterProps) {
+  const [t, tn, tp, { name: storeName }, policies] = await Promise.all([
     getTranslations({ locale, namespace: "footer" }),
     getTranslations({ locale, namespace: "newsletter" }),
     getTranslations({ locale, namespace: "policies" }),
     getStore(locale),
+    listPolicies(storeApiOptions({ country, locale })).catch((error) => {
+      unstable_rethrow(error);
+      console.error("Footer: failed to load policies", error);
+      return [];
+    }),
   ]);
+  const policyLinks = resolvePolicyLinks(policies, {
+    contactUs: tp("contactUs"),
+    cookiePolicy: tp("cookiePolicy"),
+    dmcaPolicy: tp("dmcaPolicy"),
+    shippingPolicy: tp("shippingPolicy"),
+    privacyPolicy: tp("privacyPolicy"),
+    returnsPolicy: tp("returnsPolicy"),
+    termsOfService: tp("termsOfService"),
+  });
   const wholesaleEnabled = isWholesaleEnabled();
   const marketplaceEnabled = isMarketplaceEnabled();
 
@@ -185,10 +208,10 @@ export async function Footer({ basePath, locale, categoryLinks }: FooterProps) {
 
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap gap-x-6 gap-y-3">
-              {POLICY_LINKS.map((policy) => (
+              {policyLinks.map((policy) => (
                 <span key={policy.slug}>
                   <FooterLink href={`${basePath}/policies/${policy.slug}`}>
-                    {tp(policy.nameKey)}
+                    {policy.name}
                   </FooterLink>
                 </span>
               ))}

@@ -265,6 +265,7 @@ export default async function StorefrontLayout({
       <MainContent className="flex-1">{children}</MainContent>
       <Footer
         basePath={basePath}
+        country={country}
         locale={locale as Locale}
         categoryLinks={
           <Suspense fallback={<FooterCategoryLinksFallback />}>

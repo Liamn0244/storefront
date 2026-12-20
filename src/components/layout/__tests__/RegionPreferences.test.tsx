@@ -60,6 +60,7 @@ describe("RegionPreferences", () => {
       locale: "en",
       loading: false,
       storeName: "Spree Store",
+      policies: [],
     });
   });
 

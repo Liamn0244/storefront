@@ -13,9 +13,9 @@ import {
   useCheckout,
 } from "@/contexts/CheckoutContext";
 import { useStore } from "@/contexts/StoreContext";
-import { POLICY_LINKS } from "@/lib/constants/policies";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
+import { resolvePolicyLinks } from "@/lib/utils/policies";
 
 function CheckoutHeader() {
   const pathname = usePathname();
@@ -44,7 +44,16 @@ function CheckoutFooter() {
   const basePath = extractBasePath(pathname);
   const t = useTranslations("checkoutLayout");
   const tp = useTranslations("policies");
-  const { storeName } = useStore();
+  const { storeName, policies } = useStore();
+  const policyLinks = resolvePolicyLinks(policies, {
+    contactUs: tp("contactUs"),
+    cookiePolicy: tp("cookiePolicy"),
+    dmcaPolicy: tp("dmcaPolicy"),
+    shippingPolicy: tp("shippingPolicy"),
+    privacyPolicy: tp("privacyPolicy"),
+    returnsPolicy: tp("returnsPolicy"),
+    termsOfService: tp("termsOfService"),
+  });
 
   return (
     <footer className="border-t border-border bg-background px-6 py-5">
@@ -55,14 +64,14 @@ function CheckoutFooter() {
             storeName,
           })}
         </p>
-        {POLICY_LINKS.map((policy) => (
+        {policyLinks.map((policy) => (
           <span key={policy.slug}>
             <Link
               href={`${basePath}/policies/${policy.slug}`}
               target="_blank"
               className="text-sm font-light text-muted-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              {tp(policy.nameKey)}
+              {policy.name}
             </Link>
           </span>
         ))}
