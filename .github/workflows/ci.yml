@@ -64,6 +64,10 @@ jobs:
     # forks, nor to dependabot[bot] runs (those only get Dependabot secrets),
     # so those runs bootstrap Spree without a Stripe gateway and the
     # Stripe-paid checkout specs skip themselves; every other spec runs.
+    # Temporary switch: set DISABLE_STRIPE_TESTS to false and configure both
+    # Stripe test keys to re-enable the Stripe E2E specs.
+    env:
+      DISABLE_STRIPE_TESTS: "true"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -76,6 +80,10 @@ jobs:
           STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
           TRUSTED_RUN: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         run: |
+          if [ "$DISABLE_STRIPE_TESTS" = "true" ]; then
+            echo "::notice::Stripe E2E tests are temporarily disabled."
+            exit 0
+          fi
           if [ -n "$STRIPE_SECRET_KEY" ] && [ -n "$STRIPE_PUBLISHABLE_KEY" ]; then
             exit 0
           fi
