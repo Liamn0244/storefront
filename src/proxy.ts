@@ -1,3 +1,4 @@
+import type { CountryCode, LocaleCode } from "@spree/sdk";
 import { type NextRequest, NextResponse } from "next/server";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { REQUEST_PATHNAME_HEADER } from "@/i18n/routing";
@@ -13,7 +14,10 @@ import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
 import { getAccessTokenCookieName } from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
-import { isMissingStorefrontResource } from "@/lib/spree/missing-resource";
+import {
+  isExistingStorefrontResource,
+  isMissingStorefrontResource,
+} from "@/lib/spree/missing-resource";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 
 const spreeMiddleware = createSpreeMiddleware({
@@ -29,6 +33,17 @@ const spreeMiddleware = createSpreeMiddleware({
 const NOT_FOUND_REWRITE_PATH = "/_storefront-not-found";
 
 const STOREFRONT_PATH = /^\/([^/]+)\/([^/]+)(\/.+)$/;
+
+const LEGACY_PRODUCT_ROOT_SEGMENTS = new Set([
+  "account",
+  "cart",
+  "c",
+  "collections",
+  "policies",
+  "products",
+  "sellers",
+  "wholesale",
+]);
 
 /**
  * Marks a URL the proxy answered with the 404 page, scoped to that path. The
@@ -83,6 +98,48 @@ function rewriteToNotFound(request: NextRequest): NextResponse {
   return NextResponse.rewrite(new URL(NOT_FOUND_REWRITE_PATH, request.url), {
     request: { headers: requestHeaders },
   });
+}
+
+async function redirectLegacyProductPath(
+  request: NextRequest,
+  response: NextResponse,
+  country: CountryCode,
+  locale: LocaleCode,
+  path: string,
+  token: string | undefined,
+): Promise<NextResponse | null> {
+  if (!isPageLoad(request)) return null;
+
+  const match = path.match(/^\/([^/]+)$/);
+  if (!match) return null;
+
+  const slug = match[1];
+  if (LEGACY_PRODUCT_ROOT_SEGMENTS.has(slug.toLowerCase())) return null;
+
+  const exists = await isExistingStorefrontResource(`/products/${slug}`, {
+    country,
+    locale,
+    ...(token ? { token } : undefined),
+  });
+  if (exists !== true) return null;
+
+  const target = request.nextUrl.clone();
+  target.pathname = `/${country.toLowerCase()}/${locale}/products/${slug}`;
+
+  const redirect = NextResponse.redirect(target, 308);
+  for (const cookie of response.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  if (request.cookies.has(MISSING_PAGE_COOKIE)) {
+    redirect.cookies.set(MISSING_PAGE_COOKIE, "", {
+      path: request.nextUrl.pathname,
+      maxAge: 0,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
+  }
+  return redirect;
 }
 
 /**
@@ -217,6 +274,16 @@ async function pageResponse(
     });
     return notFound;
   }
+
+  const legacyProductRedirect = await redirectLegacyProductPath(
+    request,
+    response,
+    country,
+    locale,
+    path,
+    token,
+  );
+  if (legacyProductRedirect) return legacyProductRedirect;
 
   // The record exists again (or never went missing), so stop routing this
   // URL's actions to the 404 page.

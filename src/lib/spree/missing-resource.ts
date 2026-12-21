@@ -219,26 +219,51 @@ export async function isMissingStorefrontResource(
     fresh?: boolean;
   } = {},
 ): Promise<boolean> {
+  return (
+    (await isExistingStorefrontResource(path, options, { fresh })) === false
+  );
+}
+
+/**
+ * Whether a storefront resource exists, definitively missing, or unknown.
+ * `true` means the Store API found it, `false` means a definite 404, and
+ * `null` means the lookup was inconclusive (timeout, outage, unknown path).
+ *
+ * The proxy uses this for legacy product redirects: unlike a missing check,
+ * it must not turn an outage into a redirect.
+ */
+export async function isExistingStorefrontResource(
+  path: string,
+  options: LookupOptions,
+  {
+    fresh = false,
+  }: {
+    fresh?: boolean;
+  } = {},
+): Promise<boolean | null> {
   // Seller pages exist only on marketplace builds; elsewhere every /sellers
   // URL is missing without asking the Store API.
-  if (!isMarketplaceEnabled() && /^\/sellers(\/|$)/.test(path)) return true;
+  if (!isMarketplaceEnabled() && /^\/sellers(\/|$)/.test(path)) return false;
 
   const lookup = resourceLookup(path);
-  if (!lookup) return false;
+  if (!lookup) return null;
 
   const key = answerKey(path, lookup, options);
   const cached = key && !fresh ? cachedAnswer(key) : undefined;
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) return !cached;
 
   try {
     await lookup.request(options);
     if (key) rememberAnswer(key, false);
-    return false;
+    return true;
   } catch (error) {
     // Only a definite answer is kept: after a timeout or an outage the next
     // visit asks again.
     const missing = error instanceof SpreeError && error.status === 404;
-    if (missing && key) rememberAnswer(key, true);
-    return missing;
+    if (missing) {
+      if (key) rememberAnswer(key, true);
+      return false;
+    }
+    return null;
   }
 }

@@ -2,11 +2,14 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { isMissingStorefrontResource } = vi.hoisted(() => ({
-  isMissingStorefrontResource: vi.fn(),
-}));
+const { isExistingStorefrontResource, isMissingStorefrontResource } =
+  vi.hoisted(() => ({
+    isExistingStorefrontResource: vi.fn(),
+    isMissingStorefrontResource: vi.fn(),
+  }));
 
 vi.mock("@/lib/spree/missing-resource", () => ({
+  isExistingStorefrontResource,
   isMissingStorefrontResource,
 }));
 
@@ -31,6 +34,7 @@ function requestOverride(response: Response, name: string): string | null {
 describe("proxy", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    isExistingStorefrontResource.mockResolvedValue(null);
     isMissingStorefrontResource.mockResolvedValue(false);
   });
 
@@ -57,6 +61,68 @@ describe("proxy", () => {
 
     expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     expect(response.status).toBe(200);
+  });
+
+  it("redirects a legacy product slug to the localized product path", async () => {
+    isExistingStorefrontResource.mockResolvedValue(true);
+
+    const response = await proxy(
+      new NextRequest(
+        "https://store.example/us/en/t-shirt?variant=red&utm_source=old",
+      ),
+    );
+
+    expect(isExistingStorefrontResource).toHaveBeenCalledWith(
+      "/products/t-shirt",
+      {
+        country: "US",
+        locale: "en",
+      },
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://store.example/us/en/products/t-shirt?variant=red&utm_source=old",
+    );
+  });
+
+  it("does not redirect reserved storefront roots from legacy product slugs", async () => {
+    for (const path of [
+      "/us/en/cart",
+      "/us/en/account",
+      "/us/en/products",
+      "/us/en/collections",
+    ]) {
+      await proxy(new NextRequest(`https://store.example${path}`));
+    }
+
+    expect(isExistingStorefrontResource).not.toHaveBeenCalled();
+  });
+
+  it("does not redirect when the candidate product lookup is inconclusive", async () => {
+    isExistingStorefrontResource.mockResolvedValue(null);
+
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/t-shirt"),
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("checks a legacy product as the signed-in customer", async () => {
+    isExistingStorefrontResource.mockResolvedValue(true);
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = `h.${btoa(JSON.stringify({ exp }))}.s`;
+
+    await proxy(
+      new NextRequest("https://store.example/us/en/catalog-only", {
+        headers: { cookie: `_spree_jwt=${token}` },
+      }),
+    );
+
+    expect(isExistingStorefrontResource).toHaveBeenCalledWith(
+      "/products/catalog-only",
+      { country: "US", locale: "en", token },
+    );
   });
 
   it("marks the missing URL so the 404 page's own requests reach it", async () => {

@@ -42,6 +42,7 @@ createClient.mockReturnValue({
 
 import {
   clearMissingResourceCache,
+  isExistingStorefrontResource,
   isMissingStorefrontResource,
 } from "@/lib/spree/missing-resource";
 
@@ -53,6 +54,44 @@ function apiError(status: number): SpreeError {
     status,
   );
 }
+
+describe("isExistingStorefrontResource", () => {
+  beforeEach(() => {
+    clearMissingResourceCache();
+    vi.useRealTimers();
+    getProduct.mockReset();
+  });
+
+  it("returns true for a product found by the Store API", async () => {
+    getProduct.mockResolvedValue({ id: "prod_1" });
+
+    await expect(
+      isExistingStorefrontResource("/products/t-shirt", options),
+    ).resolves.toBe(true);
+  });
+
+  it("returns false for a definite 404", async () => {
+    getProduct.mockRejectedValue(apiError(404));
+
+    await expect(
+      isExistingStorefrontResource("/products/gone", options),
+    ).resolves.toBe(false);
+  });
+
+  it("returns null for an inconclusive API failure", async () => {
+    getProduct.mockRejectedValue(apiError(503));
+
+    await expect(
+      isExistingStorefrontResource("/products/t-shirt", options),
+    ).resolves.toBeNull();
+  });
+
+  it("returns null for unknown resource path shapes", async () => {
+    await expect(
+      isExistingStorefrontResource("/account/profile", options),
+    ).resolves.toBeNull();
+  });
+});
 
 describe("isMissingStorefrontResource", () => {
   beforeEach(() => {
