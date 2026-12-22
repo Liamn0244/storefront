@@ -36,7 +36,7 @@ export function CollectionCard({
       </div>
 
       <div className="flex flex-1 flex-col space-y-1 bg-background pt-4">
-        <h2 className="line-clamp-2 text-xl font-light tracking-tight text-foreground md:text-2xl">
+        <h2 className="line-clamp-2 text-xl font-light tracking-tight text-foreground">
           {collection.name}
         </h2>
         <p className="text-sm text-muted-foreground">{productCountLabel}</p>

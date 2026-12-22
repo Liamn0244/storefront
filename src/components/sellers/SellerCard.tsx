@@ -47,7 +47,7 @@ export function SellerCard({
         </div>
 
         <div className="mt-3 flex flex-1 flex-col space-y-1">
-          <h2 className="line-clamp-2 text-xl font-light tracking-tight text-foreground md:text-2xl">
+          <h2 className="line-clamp-2 text-xl font-light tracking-tight text-foreground">
             {seller.name}
           </h2>
           {seller.about && (

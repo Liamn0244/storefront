@@ -72,12 +72,9 @@ export async function FeaturedCategoriesSection({
             )}
           </div>
           <div className="flex items-baseline justify-between gap-4 pt-4">
-            <h3 className="min-w-0 text-xl font-light tracking-tight break-words md:text-2xl">
+            <h3 className="min-w-0 text-xl font-light tracking-tight break-words">
               {category.name}
             </h3>
-            <span className="shrink-0 text-[0.8125rem] uppercase underline decoration-1 underline-offset-4">
-              {t("shopAll")}
-            </span>
           </div>
         </Link>
       );
