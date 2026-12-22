@@ -142,12 +142,12 @@ const RESOURCES: Record<SitemapResource, ResourceSource> = {
 const RESOURCE_ORDER = Object.keys(RESOURCES) as SitemapResource[];
 
 /**
- * Google permits 50,000 URLs, but 10,000 keeps each request below roughly 100
- * Store API pages and avoids long-running sitemap responses on large catalogs.
+ * Small chunks keep each request bounded while the raised pagination ceiling
+ * allows one catalog to contribute up to one million product positions.
  */
-const URLS_PER_SITEMAP = 10_000;
+const URLS_PER_SITEMAP = 1_000;
 const ITEMS_PER_PAGE = 100;
-const MAX_PAGES = 1000;
+const MAX_PAGES = 10_000;
 const MAX_CONCURRENT_PAGE_REQUESTS = 8;
 const MAX_CONCURRENT_CATALOG_REQUESTS = 4;
 /** Maximum items we can actually fetch, given pagination limits. */
