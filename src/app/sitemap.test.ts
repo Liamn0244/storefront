@@ -250,10 +250,11 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps product positions when an optional count fails only during discovery", async () => {
-    // Two locales of 3 static pages + 4,990 products fill 9,986 positions;
-    // their 40 collections push the total past one 10,000-URL chunk.
+    // Two locales of 3 static pages + 490 products stay within one 1,000-URL
+    // chunk during discovery; their 40 collections push the recovered total
+    // across two chunks.
     api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
-    mockCatalog(4_990, 0, 20);
+    mockCatalog(490, 0, 20);
     const workingCollections = api.collectionsList.getMockImplementation();
     api.collectionsList.mockRejectedValue(new Error("collections down"));
     const consoleError = vi
@@ -277,10 +278,10 @@ describe("localized sitemap generation", () => {
     );
 
     // Every product is still in the one chunk discovery advertised.
-    expect(chunk0).toContain("https://store.example/us/en/products/p-4989");
-    expect(chunk0).toContain("https://store.example/ca/en/products/p-4989");
+    expect(chunk0).toContain("https://store.example/us/en/products/p-489");
+    expect(chunk0).toContain("https://store.example/ca/en/products/p-489");
     expect(chunk0.filter((url) => url.includes("/products/"))).toHaveLength(
-      9_980,
+      980,
     );
     // Only collections spill into the chunk discovery didn't advertise.
     expect(chunk1.length).toBeGreaterThan(0);
@@ -329,7 +330,7 @@ describe("localized sitemap generation", () => {
     const { generateSitemaps } = await import("@/app/sitemap");
 
     await expect(generateSitemaps()).resolves.toEqual(
-      Array.from({ length: 7 }, (_, id) => ({ id })),
+      Array.from({ length: 61 }, (_, id) => ({ id })),
     );
     expect(
       api.productsList.mock.calls.filter(([params]) => params.limit === 100),
@@ -349,14 +350,14 @@ describe("localized sitemap generation", () => {
       .filter(([params]) => params.limit === 100)
       .map(([params]) => params.page);
 
-    expect(entries).toHaveLength(10_000);
-    expect(entries[0]?.url).toBe("https://store.example/us/en/products/p-9997");
+    expect(entries).toHaveLength(1_000);
+    expect(entries[0]?.url).toBe("https://store.example/us/en/products/p-997");
     expect(entries.at(-1)?.url).toBe(
-      "https://store.example/us/en/products/p-19996",
+      "https://store.example/us/en/products/p-1996",
     );
-    expect(Math.min(...loadedPages)).toBe(100);
-    expect(Math.max(...loadedPages)).toBe(200);
-    expect(loadedPages).toHaveLength(101);
+    expect(Math.min(...loadedPages)).toBe(10);
+    expect(Math.max(...loadedPages)).toBe(20);
+    expect(loadedPages).toHaveLength(11);
   });
 
   it("keeps inventories isolated when Markets share the same locale", async () => {
@@ -538,10 +539,10 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps product positions when the policy count fails only during discovery", async () => {
-    // Two locales of 3 static pages + 4,990 products fill 9,986 positions;
-    // 20 policies each push the total past one 10,000-URL chunk.
+    // Two locales of 3 static pages + 490 products stay within one 1,000-URL
+    // chunk during discovery; 20 policies push the recovered total across two.
     api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
-    mockCatalog(4_990, 0);
+    mockCatalog(490, 0);
     const policies = Array.from({ length: 20 }, (_, index) => ({
       id: `pol_${index}`,
       name: `Policy ${index}`,
@@ -569,7 +570,7 @@ describe("localized sitemap generation", () => {
     );
 
     expect(chunk0.filter((url) => url.includes("/products/"))).toHaveLength(
-      9_980,
+      980,
     );
     expect(chunk1.length).toBeGreaterThan(0);
     expect(chunk1.every((url) => url.includes("/policies/"))).toBe(true);
@@ -578,7 +579,7 @@ describe("localized sitemap generation", () => {
 
   it("counts policies when splitting the sitemap into chunks", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
-    mockCatalog(9_997, 0);
+    mockCatalog(997, 0);
     api.policiesList.mockResolvedValue({
       data: [
         {
