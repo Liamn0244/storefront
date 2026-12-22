@@ -22,7 +22,6 @@ import {
   type SitemapResource,
   type SitemapSeller,
 } from "@/lib/data/sitemap";
-import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 
@@ -53,15 +52,6 @@ type RelativeEntry = SitemapEntry | null;
 type PageCaches = Record<
   SitemapResource,
   Map<string, Promise<RelativeEntry[]>>
->;
-
-/**
- * hreflang clusters of the static pages, by path relative to
- * `/{country}/{locale}`, built once per sitemap response.
- */
-type StaticAlternatesCache = Map<
-  string,
-  Promise<Record<string, string> | undefined>
 >;
 
 /**
@@ -259,7 +249,6 @@ export default async function sitemap(props: {
   const pageCaches = Object.fromEntries(
     RESOURCE_ORDER.map((resource) => [resource, new Map()]),
   ) as PageCaches;
-  const staticAlternates: StaticAlternatesCache = new Map();
 
   // Segments overlapping this chunk, with the item range each contributes.
   const slices: Array<{ segment: Segment; start: number; end: number }> = [];
@@ -291,14 +280,7 @@ export default async function sitemap(props: {
     );
     const results = await Promise.allSettled(
       batch.map(({ segment, start, end }) =>
-        loadSegmentEntries(
-          baseUrl,
-          segment,
-          start,
-          end,
-          pageCaches,
-          staticAlternates,
-        ),
+        loadSegmentEntries(baseUrl, segment, start, end, pageCaches),
       ),
     );
 
@@ -372,23 +354,12 @@ async function loadSegmentEntries(
   start: number,
   end: number,
   pageCaches: PageCaches,
-  staticAlternates: StaticAlternatesCache,
 ): Promise<MetadataRoute.Sitemap> {
   const basePath = `${baseUrl}/${segment.target.country}/${segment.target.locale}`;
   if (segment.resource === "static") {
-    return Promise.all(
-      staticEntries("")
-        .slice(start, end)
-        .map((entry) =>
-          withStaticAlternates(
-            { ...entry, url: `${basePath}${entry.url}` },
-            entry.url,
-            baseUrl,
-            segment.target,
-            staticAlternates,
-          ),
-        ),
-    );
+    return staticEntries("")
+      .slice(start, end)
+      .map((entry) => ({ ...entry, url: `${basePath}${entry.url}` }));
   }
 
   const relative = await fetchEntryRange(
@@ -467,45 +438,6 @@ function staticEntries(basePath: string): MetadataRoute.Sitemap {
         ]
       : []),
   ];
-}
-
-/**
- * Adds hreflang alternates to a static page. Its path is the same in every
- * country and locale, so the cluster is the one the page's HTML emits
- * (`buildHreflangLanguages` without a resolver), built once per path and
- * shared by every country/locale. An entry whose own URL is not in that
- * cluster, or a cluster with a single language, gets no alternates.
- *
- * Records (products, categories, collections, policies) get none: their
- * slugs are translated, and confirming each translation costs a Store API
- * request per record per locale. Their HTML pages carry hreflang instead.
- */
-async function withStaticAlternates(
-  entry: SitemapEntry,
-  path: string,
-  baseUrl: string,
-  target: CountryLocale,
-  cache: StaticAlternatesCache,
-): Promise<SitemapEntry> {
-  let cluster = cache.get(path);
-  if (!cluster) {
-    cluster = buildHreflangLanguages({
-      storeUrl: baseUrl,
-      country: target.country,
-      locale: target.locale,
-      path,
-    }).catch(() => undefined);
-    cache.set(path, cluster);
-  }
-
-  const languages = await cluster;
-  if (!languages || !Object.values(languages).includes(entry.url)) {
-    return entry;
-  }
-  const languageCount = Object.keys(languages).filter(
-    (language) => language !== "x-default",
-  ).length;
-  return languageCount > 1 ? { ...entry, alternates: { languages } } : entry;
 }
 
 function productEntry(product: SitemapProduct): SitemapEntry {
