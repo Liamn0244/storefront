@@ -245,7 +245,7 @@ function buildListingParams(
 }
 
 /**
- * The listing's product count, shown as a grey "(32)" beside the page title.
+ * The listing's product count, shown as a muted "(32)" beside the page title.
  * It makes the same first-page request as ProductListing, which the cached
  * data functions answer once. Render it in ListingHeader's `count` slot,
  * which wraps it in its own Suspense boundary.
@@ -279,7 +279,9 @@ export async function ListingCount({
     <p
       className={cn(
         "shrink-0 text-muted-foreground tabular-nums",
-        compact ? "text-3xl font-light md:text-display" : "text-display",
+        compact
+          ? "text-sm font-light md:text-base"
+          : "text-lg font-light md:text-xl",
       )}
     >
       <span aria-hidden="true">({count})</span>

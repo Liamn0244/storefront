@@ -11,7 +11,7 @@ export default function SellerLoading(): React.JSX.Element {
             <div className="size-10 shrink-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none md:size-20" />
             <div className="h-12 w-2/3 max-w-xl animate-pulse bg-muted motion-reduce:animate-none md:h-18" />
           </div>
-          <div className="h-12 w-20 animate-pulse bg-muted motion-reduce:animate-none md:h-18 md:w-28" />
+          <div className="h-5 w-14 animate-pulse bg-muted motion-reduce:animate-none md:h-6 md:w-16" />
         </div>
         <div className="mt-5 h-4 w-96 max-w-full animate-pulse bg-muted motion-reduce:animate-none" />
       </div>
