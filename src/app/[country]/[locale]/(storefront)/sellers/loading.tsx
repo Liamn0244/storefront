@@ -4,7 +4,10 @@ export default function SellersLoading(): React.JSX.Element {
   return (
     <div aria-hidden="true">
       <div className="w-full px-5 pt-10 pb-10 md:px-8 md:pt-16 md:pb-14">
-        <div className="h-12 w-2/3 max-w-xl animate-pulse bg-muted motion-reduce:animate-none md:h-18" />
+        <div className="flex items-baseline justify-between gap-8">
+          <div className="h-9 w-2/3 max-w-xl animate-pulse bg-muted motion-reduce:animate-none md:h-11 xl:h-12" />
+          <div className="h-5 w-14 animate-pulse bg-muted motion-reduce:animate-none md:h-6 md:w-16" />
+        </div>
         <div className="mt-5 h-4 w-80 max-w-full animate-pulse bg-muted motion-reduce:animate-none" />
       </div>
       <div className="grid w-full grid-cols-1 gap-x-5 gap-y-12 px-5 pb-16 sm:grid-cols-2 md:px-8 lg:grid-cols-3">

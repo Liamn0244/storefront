@@ -15,7 +15,7 @@ export default function ProductLoading(): React.JSX.Element {
         </div>
         <div>
           <div className="h-5 w-48 bg-muted" />
-          <div className="mt-8 h-14 w-4/5 bg-muted md:h-18" />
+          <div className="mt-8 h-9 w-4/5 bg-muted md:h-11 xl:h-12" />
           <div className="mt-6 flex justify-between gap-6">
             <div className="h-8 w-32 bg-muted" />
             <div className="h-8 w-24 bg-muted" />
