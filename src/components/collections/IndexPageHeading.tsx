@@ -17,11 +17,11 @@ export function IndexPageHeading({
   return (
     <header className="w-full px-5 pt-10 pb-10 md:px-8 md:pt-16 md:pb-14">
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-        <h1 className="min-w-0 text-display break-words text-balance text-foreground">
+        <h1 className="min-w-0 text-3xl leading-tight font-light tracking-tight break-words text-balance text-foreground md:text-4xl xl:text-5xl">
           {title}
         </h1>
         {count !== undefined && count > 0 && (
-          <p className="shrink-0 text-display text-muted-foreground tabular-nums">
+          <p className="shrink-0 text-lg font-light text-muted-foreground tabular-nums md:text-xl">
             <span aria-hidden="true">({count})</span>
             {countLabel && <span className="sr-only">{countLabel}</span>}
           </p>
