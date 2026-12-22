@@ -212,7 +212,7 @@ export function ProductDetails({
           ) : null}
 
           <div className="flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-display text-foreground wrap-anywhere">
+            <h1 className="min-w-0 text-3xl leading-tight font-light tracking-tight text-foreground wrap-anywhere md:text-4xl xl:text-5xl">
               {product.name}
             </h1>
             {showWishlist && wishlistVariantId && (

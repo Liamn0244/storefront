@@ -113,7 +113,7 @@ export default async function PolicyPage({
         <p className="text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground">
           {t("eyebrow")}
         </p>
-        <h1 className="mt-6 text-display break-words text-foreground">
+        <h1 className="mt-6 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl xl:text-5xl">
           {policy.name}
         </h1>
       </header>
