@@ -602,7 +602,7 @@ describe("localized sitemap generation", () => {
     ).toEqual(["https://store.example/us/en/policies/returns"]);
   });
 
-  it("adds the HTML pages' hreflang cluster to static pages only", async () => {
+  it("does not add hreflang alternates to sitemap static pages", async () => {
     api.marketsList.mockResolvedValue({
       data: [
         {
@@ -617,23 +617,11 @@ describe("localized sitemap generation", () => {
     const entries = await sitemap({ id: Promise.resolve("0") });
     const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
-    expect(
-      byUrl.get("https://store.example/us/de/products")?.alternates,
-    ).toEqual({
-      languages: {
-        en: "https://store.example/us/en/products",
-        de: "https://store.example/us/de/products",
-        "x-default": "https://store.example/us/en/products",
-      },
-    });
-    expect(byUrl.get("https://store.example/us/en")?.alternates).toEqual({
-      languages: {
-        en: "https://store.example/us/en",
-        de: "https://store.example/us/de",
-        "x-default": "https://store.example/us/en",
-      },
-    });
     for (const url of [
+      "https://store.example/us/en",
+      "https://store.example/us/de",
+      "https://store.example/us/en/products",
+      "https://store.example/us/de/products",
       "https://store.example/us/en/products/p-0",
       "https://store.example/us/de/products/p-0",
       "https://store.example/us/en/c/c-0",
@@ -643,23 +631,14 @@ describe("localized sitemap generation", () => {
     }
   });
 
-  it("uses regional hreflang codes when Markets span several countries", async () => {
+  it("does not add regional hreflang alternates to sitemap static pages", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
     mockCatalog(0, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
     const entries = await sitemap({ id: Promise.resolve("0") });
 
-    expect(
-      entries.find((entry) => entry.url === "https://store.example/ca/en")
-        ?.alternates,
-    ).toEqual({
-      languages: {
-        "en-US": "https://store.example/us/en",
-        "en-CA": "https://store.example/ca/en",
-        "x-default": "https://store.example/us/en",
-      },
-    });
+    expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
   });
 
   it("leaves alternates out when the store serves a single country and locale", async () => {
