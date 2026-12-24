@@ -66,10 +66,32 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self'",
+          },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
   cacheComponents: true,
+  partialPrefetching: true,
   cacheLife: {
     tenMinutes: {
       stale: 300, // 5 minutes client stale window

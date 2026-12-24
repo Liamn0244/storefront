@@ -63,6 +63,58 @@ describe("proxy", () => {
     expect(response.status).toBe(200);
   });
 
+  it("marks guest RSC responses for product caching", async () => {
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/products/t-shirt", {
+        headers: {
+          rsc: "1",
+          accept: "text/x-component",
+        },
+      }),
+    );
+
+    expect(response.headers.get("X-Storefront-RSC-Cacheable")).toBe("1");
+    expect(response.headers.get("X-Storefront-RSC-Scope")).toBe("guest");
+    expect(response.headers.get("set-cookie")).toContain(
+      "_spree_rsc_scope=guest",
+    );
+  });
+
+  it("marks category RSC responses with an opaque customer scope", async () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = `h.${btoa(JSON.stringify({ exp, user_id: "customer-42" }))}.s`;
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/c/clothing", {
+        headers: {
+          rsc: "1",
+          accept: "text/x-component",
+          cookie: `_spree_jwt=${token}`,
+        },
+      }),
+    );
+
+    const scope = response.headers.get("X-Storefront-RSC-Scope");
+    expect(response.headers.get("X-Storefront-RSC-Cacheable")).toBe("1");
+    expect(scope).toMatch(/^customer-[a-f0-9]{24}$/);
+    expect(scope).not.toContain("customer-42");
+    expect(response.headers.get("set-cookie")).toContain(
+      `_spree_rsc_scope=${scope}`,
+    );
+  });
+
+  it("does not mark account RSC responses as cacheable", async () => {
+    const response = await proxy(
+      new NextRequest("https://store.example/us/en/account", {
+        headers: {
+          rsc: "1",
+          accept: "text/x-component",
+        },
+      }),
+    );
+
+    expect(response.headers.get("X-Storefront-RSC-Cacheable")).toBeNull();
+  });
+
   it("redirects a legacy product slug to the localized product path", async () => {
     isExistingStorefrontResource.mockResolvedValue(true);
 

@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { clearCustomerRscCache } from "@/components/layout/ServiceWorkerRegistration";
 import {
   forgetKlaviyo,
   identifyKlaviyo,
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A transient fetch failure returns `stale` — keep the current session
       // rather than flashing the user to logged-out on a blip.
       if (stale) return;
+      if (!customer) clearCustomerRscCache();
       setUser(customer ? toUser(customer) : null);
     } catch {
       // Unexpected failure — leave the existing session untouched.
@@ -131,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const result = await loginAction(email, password);
       if (result.success && result.user) {
+        clearCustomerRscCache();
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);
         router.refresh();
@@ -154,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }) => {
       const result = await registerAction(params);
       if (result.success && result.user) {
+        clearCustomerRscCache();
         setUser(toUser(result.user));
         identifyKlaviyo(result.user.email);
         router.refresh();
@@ -166,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logout
   const logout = useCallback(async () => {
     await logoutAction();
+    clearCustomerRscCache();
     setUser(null);
     // Klaviyo also holds the shopper in memory, so dropping its cookie takes a
     // full load before the next person on this browser browses anonymously.

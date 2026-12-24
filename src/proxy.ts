@@ -11,6 +11,11 @@ import {
   markdownDestinationFor,
 } from "@/lib/markdown/negotiation";
 import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
+import {
+  getRscCacheScope,
+  NO_RSC_CACHE_SCOPE,
+  RSC_CACHE_SCOPE_COOKIE,
+} from "@/lib/spree/cache-scope";
 import { getAccessTokenCookieName } from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import { createSpreeMiddleware } from "@/lib/spree/middleware";
@@ -88,6 +93,30 @@ function isPageLoad(request: NextRequest): boolean {
     (request.method === "GET" || request.method === "HEAD") &&
     (!destination || destination === "document")
   );
+}
+
+function isRscRequest(request: NextRequest): boolean {
+  if (request.method !== "GET") return false;
+  if (request.headers.get("rsc") === "1") return true;
+  return (
+    request.headers.get("accept")?.toLowerCase().includes("text/x-component") ??
+    false
+  );
+}
+
+function isCacheableRscPath(path: string): boolean {
+  if (path === "/") return true;
+  if (/^\/c\/[^/]+(?:\/[^/]+)*\/?$/.test(path)) return true;
+  return /^\/products\/[^/]+\/?$/.test(path);
+}
+
+function setRscCacheScopeCookie(response: NextResponse, scope: string): void {
+  response.cookies.set(RSC_CACHE_SCOPE_COOKIE, scope, {
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: scope === NO_RSC_CACHE_SCOPE ? 0 : 60 * 60 * 24 * 7,
+  });
 }
 
 function rewriteToNotFound(request: NextRequest): NextResponse {
@@ -239,6 +268,17 @@ async function pageResponse(
   const token = liveAccessToken(
     request.cookies.get(getAccessTokenCookieName())?.value,
   );
+  const rscCacheScope = await getRscCacheScope(token);
+  setRscCacheScopeCookie(response, rscCacheScope);
+  const [, , , rscPath] = match;
+  if (
+    isRscRequest(request) &&
+    isCacheableRscPath(rscPath) &&
+    rscCacheScope !== NO_RSC_CACHE_SCOPE
+  ) {
+    response.headers.set("X-Storefront-RSC-Cacheable", "1");
+    response.headers.set("X-Storefront-RSC-Scope", rscCacheScope);
+  }
   const marker = request.cookies.get(MISSING_PAGE_COOKIE)?.value;
   const markedMissing = marker !== undefined;
   if (!isPageLoad(request)) {
@@ -260,6 +300,7 @@ async function pageResponse(
     })
   ) {
     const notFound = rewriteToNotFound(request);
+    setRscCacheScopeCookie(notFound, rscCacheScope);
     // Keep the country and language cookies the middleware set for this URL,
     // which the 404 page's cart and session actions read.
     for (const cookie of response.cookies.getAll()) {

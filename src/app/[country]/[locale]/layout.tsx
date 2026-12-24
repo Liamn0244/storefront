@@ -8,6 +8,7 @@ import "../../globals.css";
 import { AgentBridge } from "@/components/agent/AgentBridge";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { DocumentShell } from "@/components/layout/DocumentShell";
+import { ServiceWorkerRegistration } from "@/components/layout/ServiceWorkerRegistration";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -223,6 +224,7 @@ export async function CountryLocaleProviders({
 
   return (
     <NextIntlClientProvider messages={messages} locale={locale}>
+      <ServiceWorkerRegistration />
       <StoreProvider
         initialCountry={country}
         initialLocale={locale}

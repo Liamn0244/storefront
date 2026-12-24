@@ -12,6 +12,12 @@ export {
 // JWT helpers (expiry inspection, no signature verification)
 export { getBuyerIp, getBuyerIpOptions } from "./buyer-ip";
 export {
+  GUEST_RSC_CACHE_SCOPE,
+  getRscCacheScope,
+  NO_RSC_CACHE_SCOPE,
+  RSC_CACHE_SCOPE_COOKIE,
+} from "./cache-scope";
+export {
   getClient,
   getClientForSurface,
   getConfig,

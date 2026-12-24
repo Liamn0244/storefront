@@ -1,6 +1,7 @@
 import type { LocaleCode } from "@spree/sdk";
 import { cookies } from "next/headers";
 import { getBuyerIpOptions } from "./buyer-ip";
+import { getRscCacheScope, RSC_CACHE_SCOPE_COOKIE } from "./cache-scope";
 import { getConfig } from "./config";
 import { liveAccessToken } from "./jwt";
 import { getLocaleOptions } from "./locale";
@@ -147,11 +148,23 @@ export async function setAccessToken(token: string): Promise<void> {
     path: "/",
     maxAge: ACCESS_TOKEN_MAX_AGE,
   });
+
+  const scope = await getRscCacheScope(token);
+  cookieStore.set(RSC_CACHE_SCOPE_COOKIE, scope, {
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: ACCESS_TOKEN_MAX_AGE,
+  });
 }
 
 export async function clearAccessToken(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(getAccessTokenCookieName(), "", {
+    maxAge: -1,
+    path: "/",
+  });
+  cookieStore.set(RSC_CACHE_SCOPE_COOKIE, "", {
     maxAge: -1,
     path: "/",
   });
