@@ -87,4 +87,24 @@ describe("storefront RSC service worker", () => {
       "https://store.example/us/en/products/test?a=1&b=2",
     );
   });
+
+  it("separates RSC entries by the Next router state tree", () => {
+    const context = loadServiceWorkerContext();
+    const canonicalCacheKey = vm.runInContext("canonicalCacheKey", context) as (
+      request: Request,
+    ) => Request;
+
+    const first = canonicalCacheKey(
+      new Request("https://store.example/us/en/products/test?_rsc=first", {
+        headers: { "Next-Router-State-Tree": "category-route" },
+      }),
+    );
+    const second = canonicalCacheKey(
+      new Request("https://store.example/us/en/products/test?_rsc=second", {
+        headers: { "Next-Router-State-Tree": "listing-route" },
+      }),
+    );
+
+    expect(first.url).not.toBe(second.url);
+  });
 });

@@ -147,7 +147,21 @@ function canonicalCacheKey(request) {
     url.searchParams.append(name, value);
   }
 
+  const routerStateTree = request.headers.get("Next-Router-State-Tree");
+  if (routerStateTree) {
+    url.searchParams.append("_sw_state", hashString(routerStateTree));
+  }
+
   return new Request(url.toString(), { method: "GET" });
+}
+
+function hashString(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
 function getScope(request) {
