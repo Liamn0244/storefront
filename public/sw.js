@@ -49,7 +49,6 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   if (!isRscRequest(request) || !isStorefrontRscRoute(request.url)) return;
   if (isPrefetchRequest(request)) {
-    event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
 
