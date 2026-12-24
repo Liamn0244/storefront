@@ -9,7 +9,6 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/us/en",
-  useRouter: () => ({ prefetch: vi.fn() }),
 }));
 
 const categories = [

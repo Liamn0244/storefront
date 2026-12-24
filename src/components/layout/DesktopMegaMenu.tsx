@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -50,7 +50,6 @@ export function DesktopMegaMenu({
 }: DesktopMegaMenuProps) {
   const t = useTranslations("header");
   const pathname = usePathname();
-  const router = useRouter();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [lastPathname, setLastPathname] = useState(pathname);
   const closeTimeoutRef = useRef<number | null>(null);
@@ -58,7 +57,6 @@ export function DesktopMegaMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef(new Map<string, HTMLAnchorElement>());
   const suppressFocusOpenRef = useRef(false);
-  const prefetchedRoutesRef = useRef(new Set<string>());
 
   // A navigation closes the panel.
   if (lastPathname !== pathname) {
@@ -97,12 +95,6 @@ export function DesktopMegaMenu({
     if (suppressFocusOpenRef.current) return;
     cancelScheduledClose();
     setActiveId(hasPanel ? id : null);
-  };
-
-  const prefetchRoute = (href: string) => {
-    if (prefetchedRoutesRef.current.has(href)) return;
-    prefetchedRoutesRef.current.add(href);
-    router.prefetch(href);
   };
 
   useEffect(() => {
@@ -186,7 +178,7 @@ export function DesktopMegaMenu({
             <Link
               key={category.id}
               href={categoryHref(basePath, category)}
-              prefetch
+              prefetch={false}
               ref={(node) => {
                 if (node) triggerRefs.current.set(category.id, node);
                 else triggerRefs.current.delete(category.id);
@@ -198,14 +190,8 @@ export function DesktopMegaMenu({
                 isOpen || currentCategoryId === category.id ? "true" : undefined
               }
               onClick={closeMenu}
-              onFocus={() => {
-                prefetchRoute(categoryHref(basePath, category));
-                handleItemEnter(category.id, hasChildren);
-              }}
-              onPointerEnter={() => {
-                prefetchRoute(categoryHref(basePath, category));
-                handleItemEnter(category.id, hasChildren);
-              }}
+              onFocus={() => handleItemEnter(category.id, hasChildren)}
+              onPointerEnter={() => handleItemEnter(category.id, hasChildren)}
               className={cn(
                 headerLinkClass,
                 isSaleCategory(category)
@@ -221,18 +207,12 @@ export function DesktopMegaMenu({
           <Link
             key={link.key}
             href={link.href}
-            prefetch
+            prefetch={false}
             data-underline-active={
               isWithin(pathname, link.href) ? "true" : undefined
             }
-            onFocus={() => {
-              prefetchRoute(link.href);
-              handleItemEnter(link.key, false);
-            }}
-            onPointerEnter={() => {
-              prefetchRoute(link.href);
-              handleItemEnter(link.key, false);
-            }}
+            onFocus={() => handleItemEnter(link.key, false)}
+            onPointerEnter={() => handleItemEnter(link.key, false)}
             className={cn(headerLinkClass, "text-foreground")}
           >
             {link.label}
@@ -276,7 +256,7 @@ export function DesktopMegaMenu({
                     >
                       <Link
                         href={categoryHref(basePath, activeCategory)}
-                        prefetch
+                        prefetch={false}
                         onClick={closeMenu}
                         data-underline-active={
                           pathname === categoryHref(basePath, activeCategory)
@@ -291,7 +271,7 @@ export function DesktopMegaMenu({
                         <Link
                           key={child.id}
                           href={categoryHref(basePath, child)}
-                          prefetch
+                          prefetch={false}
                           onClick={closeMenu}
                           data-underline-active={
                             isWithin(pathname, categoryHref(basePath, child))
@@ -309,7 +289,7 @@ export function DesktopMegaMenu({
                   {activeCategory.image_url && (
                     <Link
                       href={categoryHref(basePath, activeCategory)}
-                      prefetch
+                      prefetch={false}
                       onClick={closeMenu}
                       className="group block max-w-[17rem] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >

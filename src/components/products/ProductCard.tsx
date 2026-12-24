@@ -120,6 +120,7 @@ export const ProductCard = memo(function ProductCard({
       trackSelectItem(product, listId, listName, index, currency);
     }
   };
+  const productHref = `${basePath}/products/${product.slug}${categoryId ? `?category_id=${categoryId}` : ""}`;
 
   // The line under the name: the colour the card shows, else the chosen
   // variant's option values, else the product's first category.
@@ -192,7 +193,8 @@ export const ProductCard = memo(function ProductCard({
               HiddenPricePrompt renders its own link, and anchors can't
               nest. */}
           <Link
-            href={`${basePath}/products/${product.slug}${categoryId ? `?category_id=${categoryId}` : ""}`}
+            href={productHref}
+            prefetch={false}
             className="text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-foreground"
             onClick={handleClick}
           >
