@@ -63,7 +63,7 @@ async function handleRscRequest(request, event) {
 
   if (!cached) {
     const response = await fetch(request, { cache: "no-store" });
-    if (await isCacheableResponse(response, scope)) {
+    if (await isCacheableResponse(response)) {
       await putWithTimestamp(cache, cacheKey, response);
     }
     return response;
@@ -79,21 +79,21 @@ async function handleRscRequest(request, event) {
   if (cachedAt > 0 && age > MAX_STALE_MS) {
     await cache.delete(cacheKey);
     const response = await fetch(request, { cache: "no-store" });
-    if (await isCacheableResponse(response, scope)) {
+    if (await isCacheableResponse(response)) {
       await putWithTimestamp(cache, cacheKey, response);
     }
     return response;
   }
 
-  eventWaitUntilRevalidate(event, request, cache, cacheKey, scope);
+  eventWaitUntilRevalidate(event, request, cache, cacheKey);
   return cached;
 }
 
-function eventWaitUntilRevalidate(event, request, cache, cacheKey, scope) {
+function eventWaitUntilRevalidate(event, request, cache, cacheKey) {
   const promise = (async () => {
     try {
       const response = await fetch(request, { cache: "no-store" });
-      if (await isCacheableResponse(response, scope)) {
+      if (await isCacheableResponse(response)) {
         await putWithTimestamp(cache, cacheKey, response);
       } else {
         await cache.delete(cacheKey);
@@ -149,12 +149,9 @@ function getScope(request) {
   return decodeURIComponent(match.slice(RSC_SCOPE_COOKIE.length + 1));
 }
 
-async function isCacheableResponse(response, scope) {
+async function isCacheableResponse(response) {
   if (!response.ok) return false;
-  if (response.headers.get("X-Storefront-RSC-Cacheable") !== "1") {
-    return false;
-  }
-  return response.headers.get("X-Storefront-RSC-Scope") === scope;
+  return true;
 }
 
 async function putWithTimestamp(cache, cacheKey, response) {

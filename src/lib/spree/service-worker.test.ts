@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import vm from "node:vm";
+import { describe, expect, it, vi } from "vitest";
+
+function loadServiceWorkerContext(): vm.Context {
+  const source = readFileSync(join(process.cwd(), "public/sw.js"), "utf8");
+  const context = vm.createContext({
+    self: {
+      addEventListener: vi.fn(),
+      skipWaiting: vi.fn(),
+      clients: { claim: vi.fn() },
+    },
+    caches: {
+      keys: vi.fn().mockResolvedValue([]),
+      open: vi.fn(),
+      delete: vi.fn(),
+    },
+    fetch: vi.fn(),
+    Request,
+    Response,
+    Headers,
+    URL,
+  });
+  vm.runInContext(source, context);
+  return context;
+}
+
+describe("storefront RSC service worker", () => {
+  it("caches successful whitelisted RSC responses without a proxy marker", async () => {
+    const context = loadServiceWorkerContext();
+    const isCacheableResponse = vm.runInContext(
+      "isCacheableResponse",
+      context,
+    ) as (response: Response) => Promise<boolean>;
+
+    await expect(
+      isCacheableResponse(new Response("rsc", { status: 200 })),
+    ).resolves.toBe(true);
+  });
+
+  it("does not cache a failed RSC response", async () => {
+    const context = loadServiceWorkerContext();
+    const isCacheableResponse = vm.runInContext(
+      "isCacheableResponse",
+      context,
+    ) as (response: Response) => Promise<boolean>;
+
+    await expect(
+      isCacheableResponse(new Response("not found", { status: 404 })),
+    ).resolves.toBe(false);
+  });
+
+  it("removes Next's RSC nonce from cache keys", () => {
+    const context = loadServiceWorkerContext();
+    const canonicalCacheKey = vm.runInContext("canonicalCacheKey", context) as (
+      request: Request,
+    ) => Request;
+
+    const request = new Request(
+      "https://store.example/us/en/products/test?b=2&_rsc=live123&a=1",
+    );
+
+    expect(canonicalCacheKey(request).url).toBe(
+      "https://store.example/us/en/products/test?a=1&b=2",
+    );
+  });
+});
