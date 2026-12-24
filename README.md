@@ -214,10 +214,17 @@ Agents see what a guest sees: prices and stock for the country and language in t
 - Agents are rate limited by the Store API, per call a tool makes. A Store API `429` goes back to the agent with its `Retry-After`, on `/mcp` and on `/.well-known/ucp` alike.
 - Every method other than `POST` answers `405`.
 - The profile names your storefront URL setting (Settings → Storefront in the Spree dashboard) followed by `/mcp`. Without that setting, `/.well-known/ucp` answers `404`.
+- An agent that builds a cart gives the shopper a checkout link to `/cart/resume` on your storefront URL. Opening it only shows the cart, so link previews do not use it up. **Continue to checkout** moves the cart to the shopper's browser and replaces its token, so the link and the agent's copy stop working. Checkout opens in the market the agent built the cart for, whichever country the link opened under. A shopper who already has items in their cart is warned that this cart replaces them. Google Tag Manager, Klaviyo and Vercel Analytics do not load on this page, because its address carries the cart token; they load on the next page. The link needs Spree 6.2 or newer, which can replace a cart's token: on Spree 6.1 the shopper sees the cart but cannot continue. The page is `src/app/[country]/[locale]/(storefront)/cart/resume/page.tsx`, and `agentCheckoutPath` in `src/lib/mcp/store-mcp.ts` names it.
 
 To turn it off, delete `src/app/mcp/`, `src/app/.well-known/ucp/` and the "AI agents" section of `src/lib/llms-txt.ts`.
 
 Working on the storefront with a coding agent? [AGENTS.md](AGENTS.md) holds the project's conventions and the Spree 6 patterns to follow, and `.agents/skills/ui-sdk` links to the UI SDK skill for the installed version (available after `pnpm install`).
+
+## Product Feeds
+
+Google Merchant Center, ChatGPT and similar services read the store's products from a feed file on the storefront's own domain, such as `https://shop.example/us/en/feeds/google.xml` or `https://shop.example/us/en/feeds/openai.jsonl`. Turn a feed on in Spree Admin → Settings → Product feeds, which lists the address of each of its files.
+
+Spree generates the files, and `src/app/[country]/[locale]/feeds/[file]/route.ts` passes them on. `SPREE_PUBLISHABLE_KEY` must be a server-side key: otherwise the address answers `502` and the server log says what to fix. `SPREE_API_URL` must be Spree's final address, because this route does not follow redirects. A file that is not generated yet answers `404`. A CDN in front of the storefront may keep a file for up to 10 minutes. Product feeds need Spree 6.2 or newer.
 
 ## Rate Limits per Shopper
 
