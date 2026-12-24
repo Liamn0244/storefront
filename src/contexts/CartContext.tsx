@@ -20,6 +20,7 @@ import {
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
 import type { Surface } from "@/lib/spree/surface";
+import { scheduleBrowserIdle } from "@/lib/utils/schedule-browser-idle";
 
 interface CartContextType {
   cart: Cart | null;
@@ -149,7 +150,10 @@ export function CartProvider({
       setLoading(false);
       return;
     }
-    refreshCart();
+    const cancel = scheduleBrowserIdle(() => {
+      void refreshCart();
+    }, 500);
+    return cancel;
   }, [refreshCart, pathname]);
 
   const itemCount = useMemo<number>(

@@ -18,6 +18,7 @@ import {
   removeFromWishlist,
   type WishlistEntry,
 } from "@/lib/data/wishlists";
+import { scheduleBrowserIdle } from "@/lib/utils/schedule-browser-idle";
 
 /** Marks an item that is still being saved and has no server id yet. */
 const PENDING_PREFIX = "pending:";
@@ -90,17 +91,20 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     // A failed read leaves the wishlist unloaded rather than empty, so the
     // wishlist page keeps the items it rendered instead of reading "empty".
-    getWishlistEntries()
-      .then((loaded) => {
-        if (cancelled || loaded === null) return;
-        setEntries(loaded);
-        setLoadedFor(userId);
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to load the wishlist", error);
-      });
+    const cancel = scheduleBrowserIdle(() => {
+      void getWishlistEntries()
+        .then((loaded) => {
+          if (cancelled || loaded === null) return;
+          setEntries(loaded);
+          setLoadedFor(userId);
+        })
+        .catch((error: unknown) => {
+          console.error("Failed to load the wishlist", error);
+        });
+    }, 500);
     return () => {
       cancelled = true;
+      cancel();
     };
   }, [authLoading, userId]);
 

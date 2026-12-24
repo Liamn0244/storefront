@@ -23,6 +23,7 @@ import {
   register as registerAction,
   syncSession,
 } from "@/lib/data/customer";
+import { scheduleBrowserIdle } from "@/lib/utils/schedule-browser-idle";
 
 export interface User {
   id: string;
@@ -98,12 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Initialize auth state
   useEffect(() => {
-    const initAuth = async () => {
+    const cancel = scheduleBrowserIdle(async () => {
       lastSyncRef.current = Date.now();
       await refreshUser();
       setLoading(false);
-    };
-    initAuth();
+    }, 500);
+    return cancel;
   }, [refreshUser]);
 
   // Re-sync the session when the tab regains focus after being idle. The JWT
