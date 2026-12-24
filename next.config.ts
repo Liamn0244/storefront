@@ -91,7 +91,6 @@ const nextConfig: NextConfig = {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
   cacheComponents: true,
-  partialPrefetching: true,
   cacheLife: {
     tenMinutes: {
       stale: 300, // 5 minutes client stale window
