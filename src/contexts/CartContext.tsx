@@ -138,23 +138,27 @@ export function CartProvider({
     [mutateCart, t, surface],
   );
 
-  // Re-fetch cart on navigation (e.g., after checkout completes, the stale
-  // cart token will be cleared by getCart and the cart state will update).
-  // On the order-placed page, skip refreshCart to avoid a race condition:
-  // getCart() auto-clears the cart token cookie on error (completed order
-  // is no longer a cart), which removes the only auth token guest users
-  // have before getCheckoutOrder() can use it.
+  // Clear the completed cart once on the order-placed route. Fetching cart
+  // state here must not run on every category/product navigation: ordinary
+  // route changes do not mutate the cart and do not need another Server Action.
   useEffect(() => {
     if (pathname.includes("/order-placed/")) {
       setCart(null);
       setLoading(false);
-      return;
     }
+  }, [pathname]);
+
+  // Load the cart once after mount and when the surface changes. Mutations
+  // update the context directly, and successful mutations already call
+  // router.refresh(), so ordinary navigation never queues another cart action.
+  const isOrderPlaced = pathname.includes("/order-placed/");
+  useEffect(() => {
+    if (isOrderPlaced) return;
     const cancel = scheduleBrowserIdle(() => {
       void refreshCart();
     }, 500);
     return cancel;
-  }, [refreshCart, pathname]);
+  }, [refreshCart, isOrderPlaced]);
 
   const itemCount = useMemo<number>(
     () =>
