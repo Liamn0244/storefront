@@ -51,6 +51,28 @@ describe("storefront RSC service worker", () => {
     ).resolves.toBe(false);
   });
 
+  it("does not treat Next prefetch requests as navigation cache entries", () => {
+    const context = loadServiceWorkerContext();
+    const isPrefetchRequest = vm.runInContext("isPrefetchRequest", context) as (
+      request: Request,
+    ) => boolean;
+
+    expect(
+      isPrefetchRequest(
+        new Request("https://store.example/us/en/products/test", {
+          headers: { "Next-Router-Prefetch": "1" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isPrefetchRequest(
+        new Request("https://store.example/us/en/products/test", {
+          headers: { RSC: "1" },
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it("removes Next's RSC nonce from cache keys", () => {
     const context = loadServiceWorkerContext();
     const canonicalCacheKey = vm.runInContext("canonicalCacheKey", context) as (

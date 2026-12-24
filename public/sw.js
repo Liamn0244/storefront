@@ -48,6 +48,10 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   if (!isRscRequest(request) || !isStorefrontRscRoute(request.url)) return;
+  if (isPrefetchRequest(request)) {
+    event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
+  }
 
   event.respondWith(handleRscRequest(request, event));
 });
@@ -110,6 +114,14 @@ function isRscRequest(request) {
   if (request.headers.get("RSC") === "1") return true;
   const accept = request.headers.get("Accept") || "";
   return accept.toLowerCase().includes("text/x-component");
+}
+
+function isPrefetchRequest(request) {
+  if (request.headers.get("Next-Router-Prefetch") === "1") return true;
+  if (request.headers.get("purpose") === "prefetch") return true;
+  return (request.headers.get("Sec-Purpose") || "")
+    .toLowerCase()
+    .includes("prefetch");
 }
 
 function isStorefrontRscRoute(rawUrl) {
