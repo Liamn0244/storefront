@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RelatedProducts } from "./RelatedProducts";
 
+vi.mock("next/cache", () => ({
+  navigation: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: () =>
     Promise.resolve((key: string) =>
