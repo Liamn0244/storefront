@@ -57,11 +57,9 @@ const nextConfig: NextConfig = {
     // Order documents go through a Server Action: up to 4 MB, plus the form
     // around the file. Vercel refuses a request body over 4.5 MB.
     serverActions: { bodySizeLimit: "4.5mb" },
-    optimizePackageImports: [
-      "lucide-react",
-      "@radix-ui/react-dropdown-menu",
-      "@radix-ui/react-dialog",
-    ],
+    // Lets `instant()` from @next/playwright pause navigations in a production
+    // build. Only for test builds: never set it on a public deployment.
+    exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === "1",
   },
   turbopack: {
     root: __dirname,
@@ -69,7 +67,22 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        // Other sites can't show the store in a frame and trick a shopper into
+        // clicking it. Not a Content-Security-Policy here: file downloads set
+        // their own (`sandbox`), and the two would compete for one header.
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+    ];
+  },
   cacheComponents: true,
+  // Links prefetch one App Shell per route instead of every visible URL. A
+  // link that should load its own content before the click asks for it with
+  // `prefetch={true}`, or on hover, focus or touch with <IntentLink>.
+  partialPrefetching: true,
   cacheLife: {
     tenMinutes: {
       stale: 300, // 5 minutes client stale window
