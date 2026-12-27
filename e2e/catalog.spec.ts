@@ -28,12 +28,14 @@ test.describe("home page", () => {
     ).toHaveCount(0);
   });
 
-  test("shows the copyright without Spree branding", async ({ page }) => {
+  test("shows the copyright without trailing punctuation or Spree branding", async ({
+    page,
+  }) => {
     await page.goto(BASE_PATH);
 
     const footer = page.getByRole("contentinfo");
     const copyright = footer.locator("p").filter({
-      hasText: /^© \d{4} .+\.$/,
+      hasText: /^© \d{4} .+[^.]$/,
     });
 
     await expect(copyright).toBeVisible();
