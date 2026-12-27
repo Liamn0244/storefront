@@ -7,14 +7,13 @@ import {
 } from "./support";
 
 test.describe("product page", () => {
-  test("shows the product's price, availability and details", async ({
+  test("shows the product's price, availability and breadcrumb", async ({
     page,
   }) => {
     await openFirstProduct(page, `${BASE_PATH}/products`);
 
     await expect(page.getByText(/\$\d/).first()).toBeVisible();
     await expect(page.getByText(/in stock/i)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
     ).toBeVisible();
@@ -110,19 +109,19 @@ test.describe("product page with color and size options", () => {
       timeout: 30_000,
     });
     await waitForHydration(size(page, "M"));
-    // Details is a disclosure; open it if it starts closed.
-    const details = page
-      .getByRole("main")
-      .getByRole("button", { name: "Details", exact: true });
-    if ((await details.getAttribute("aria-expanded")) === "false") {
-      await details.click();
-    }
     await expect(detail(page, "Options")).toHaveText("Color: Black, Size: S");
   });
 
   test("picking a color and a size adds that combination to the cart", async ({
     page,
   }) => {
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("button", { name: "Details", exact: true }),
+    ).toHaveCount(0);
+    await expect(detail(page, "Options")).toBeVisible();
+    await expect(detail(page, "SKU")).toHaveText("E2E-TEE-BLACK-S");
     await expect(size(page, "L")).toBeEnabled();
 
     await page.getByRole("main").getByTitle("Red", { exact: true }).click();

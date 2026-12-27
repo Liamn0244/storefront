@@ -17,7 +17,6 @@ import { MediaGallery } from "@/components/products/MediaGallery";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
 import { VariantPicker } from "@/components/products/VariantPicker";
 import { Button } from "@/components/ui/button";
-import { ChevronRight } from "@/components/ui/icons";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useCart } from "@/contexts/CartContext";
 import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
@@ -121,10 +120,6 @@ export function ProductDetails({
     return index >= 0 ? index : null;
   })();
 
-  // The description reads as plain text; the details disclosure starts open
-  // so the SKU and chosen options are in view.
-  const [detailsExpanded, setDetailsExpanded] = useState(true);
-
   const price = selectedVariant?.price ?? product.price;
   const originalPrice =
     selectedVariant?.original_price ?? product.original_price;
@@ -139,6 +134,10 @@ export function ProductDetails({
       : null;
 
   const sku = selectedVariant?.sku ?? product.default_variant?.sku;
+  const optionsText = selectedVariant?.options_text;
+  const hasAttributes = Boolean(
+    sku || optionsText || product.custom_fields?.length,
+  );
 
   // Purchasability
   const isPurchasable = hasVariants
@@ -174,11 +173,6 @@ export function ProductDetails({
       trackKlaviyoAddedToCart(product, selectedVariant, quantity, basePath);
   };
 
-  const detailsEmpty =
-    !sku &&
-    !selectedVariant?.options_text &&
-    (product.custom_fields?.length ?? 0) === 0;
-
   // The chosen variant in words, such as "Black / M", beside the price.
   const variantDescription = selectedVariant?.option_values?.length
     ? selectedVariant.option_values.map((value) => value.label).join(" / ")
@@ -207,7 +201,7 @@ export function ProductDetails({
           />
         </div>
 
-        <section className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <section className="min-w-0">
           {breadcrumbs ? (
             <div className="pb-6 md:pb-8">{breadcrumbs}</div>
           ) : null}
@@ -330,105 +324,53 @@ export function ProductDetails({
             {available ? t("inStock") : t("outOfStock")}
           </p>
 
-          {product.description_html && (
-            <div className="mt-10 md:mt-12">
-              <h2 className="sr-only">{t("description")}</h2>
-              {/* Description is admin-authored HTML from the Spree CMS backend (trusted source) */}
-              <div
-                className="prose prose-neutral max-w-none text-body font-light text-foreground md:text-lg md:leading-snug prose-headings:font-light prose-headings:text-foreground prose-a:text-foreground prose-strong:font-normal prose-strong:text-foreground"
-                dangerouslySetInnerHTML={{
-                  __html: product.description_html,
-                }}
-              />
-            </div>
-          )}
-
-          <div className="mt-10 border-y border-border md:mt-12">
-            <DisclosurePanel
-              expanded={detailsExpanded}
-              id="product-detail-details"
-              label={t("details")}
-              onToggle={() => setDetailsExpanded((current) => !current)}
-            >
-              {detailsEmpty ? (
-                <p className="text-body text-muted-foreground">
-                  {t("noAdditionalDetails")}
-                </p>
-              ) : (
-                <dl className="divide-y divide-border">
-                  {sku && (
-                    <div className="grid grid-cols-2 items-start gap-x-6 py-3">
-                      <dt className="text-body text-muted-foreground">
-                        {t("sku")}
-                      </dt>
-                      <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
-                        {sku}
-                      </dd>
-                    </div>
-                  )}
-                  {selectedVariant?.options_text && (
-                    <div className="grid grid-cols-2 items-start gap-x-6 py-3">
-                      <dt className="text-body text-muted-foreground">
-                        {t("options")}
-                      </dt>
-                      <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
-                        {selectedVariant.options_text}
-                      </dd>
-                    </div>
-                  )}
-                  <ProductCustomFields customFields={product.custom_fields} />
-                </dl>
+          {hasAttributes && (
+            <dl className="mt-10 divide-y divide-border border-y border-border md:mt-12">
+              {sku && (
+                <div className="grid grid-cols-2 items-start gap-x-6 py-3">
+                  <dt className="text-body text-muted-foreground">
+                    {t("sku")}
+                  </dt>
+                  <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
+                    {sku}
+                  </dd>
+                </div>
               )}
-            </DisclosurePanel>
-          </div>
+              {optionsText && (
+                <div className="grid grid-cols-2 items-start gap-x-6 py-3">
+                  <dt className="text-body text-muted-foreground">
+                    {t("options")}
+                  </dt>
+                  <dd className="min-w-0 text-right text-body text-foreground wrap-anywhere">
+                    {optionsText}
+                  </dd>
+                </div>
+              )}
+              <ProductCustomFields customFields={product.custom_fields} />
+            </dl>
+          )}
         </section>
+
+        {product.description_html && (
+          <section
+            aria-labelledby="product-description-heading"
+            className="min-w-0 lg:col-span-2"
+          >
+            <h2 className="sr-only" id="product-description-heading">
+              {t("description")}
+            </h2>
+            {/* Description is admin-authored HTML from the Spree CMS backend (trusted source) */}
+            <div
+              className="prose prose-neutral max-w-none text-body font-light text-foreground md:text-lg md:leading-snug prose-headings:font-light prose-headings:text-foreground prose-a:text-foreground prose-strong:font-normal prose-strong:text-foreground"
+              dangerouslySetInnerHTML={{
+                __html: product.description_html,
+              }}
+            />
+          </section>
+        )}
       </div>
 
       {relatedProducts}
     </article>
-  );
-}
-
-function DisclosurePanel({
-  children,
-  expanded,
-  id,
-  label,
-  onToggle,
-}: {
-  children: ReactNode;
-  expanded: boolean;
-  id: string;
-  label: string;
-  onToggle: () => void;
-}) {
-  return (
-    <div>
-      <h2>
-        <button
-          aria-controls={id}
-          aria-expanded={expanded}
-          className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
-          onClick={onToggle}
-          type="button"
-        >
-          <span className="text-xl font-light tracking-tight text-foreground">
-            {label}
-          </span>
-          <ChevronRight
-            aria-hidden="true"
-            className={cn(
-              "size-5 shrink-0 text-foreground transition-transform duration-200 motion-reduce:transition-none",
-              expanded && "rotate-90",
-            )}
-          />
-        </button>
-      </h2>
-      {expanded ? (
-        <div className="pb-6" id={id}>
-          {children}
-        </div>
-      ) : null}
-    </div>
   );
 }

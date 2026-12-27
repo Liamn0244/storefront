@@ -35,10 +35,6 @@ function renderValue(
   }
 }
 
-/**
- * The product's custom fields as rows of a `<dl>`: the product page lists
- * them in its Details panel, after the SKU and options.
- */
 export function ProductCustomFields({
   customFields,
 }: ProductCustomFieldsProps): React.JSX.Element | null {
