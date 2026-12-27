@@ -18,10 +18,6 @@ vi.mock("@/components/products/MediaGallery", () => ({
   MediaGallery: () => null,
 }));
 
-vi.mock("@/components/products/ProductCustomFields", () => ({
-  ProductCustomFields: () => null,
-}));
-
 // The real heart reads the wishlist context; the page only places it.
 vi.mock("@/components/wishlist/WishlistButton", () => ({
   WishlistButton: () => null,
@@ -153,7 +149,7 @@ describe("ProductDetails", () => {
     expect(PRODUCT_PAGE_EXPAND).toContain("default_variant");
   });
 
-  it("shows the master SKU when a product has no custom variants", () => {
+  it("shows the master SKU directly, without a details disclosure", () => {
     render(
       <ProductDetails
         product={productWithoutCustomVariants}
@@ -161,11 +157,54 @@ describe("ProductDetails", () => {
       />,
     );
 
-    expect(screen.getByText("sku")).toBeInTheDocument();
-    expect(screen.getByText("MASTER-SKU-001")).toBeInTheDocument();
+    expect(screen.getByRole("term")).toHaveTextContent("sku");
+    expect(screen.getByRole("definition")).toHaveTextContent("MASTER-SKU-001");
+    expect(
+      screen.queryByRole("button", { name: "details" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows the description as text and the details disclosure open", () => {
+  it("shows custom fields even when a product has no SKU or options", () => {
+    render(
+      <ProductDetails
+        product={{
+          ...productWithoutCustomVariants,
+          default_variant: undefined,
+          custom_fields: [
+            {
+              id: "field-1",
+              key: "material",
+              label: "Material",
+              field_type: "short_text",
+              value: "Cotton",
+              display_value: "Cotton",
+            },
+          ],
+        }}
+        basePath="/us/en"
+      />,
+    );
+
+    expect(screen.getByRole("term")).toHaveTextContent("Material");
+    expect(screen.getByRole("definition")).toHaveTextContent("Cotton");
+  });
+
+  it("omits the attributes when a product has none", () => {
+    const { container } = render(
+      <ProductDetails
+        product={{
+          ...productWithoutCustomVariants,
+          default_variant: undefined,
+        }}
+        basePath="/us/en"
+      />,
+    );
+
+    expect(container.querySelector("dl")).not.toBeInTheDocument();
+    expect(screen.queryByText("noAdditionalDetails")).not.toBeInTheDocument();
+  });
+
+  it("shows the description as its own section", () => {
     render(
       <ProductDetails
         product={{
@@ -176,22 +215,9 @@ describe("ProductDetails", () => {
       />,
     );
 
-    const details = screen.getByRole("button", { name: "details" });
     expect(
-      screen.queryByRole("button", { name: "description" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "description" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Soft cotton")).toBeInTheDocument();
-    expect(details).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("MASTER-SKU-001")).toBeInTheDocument();
-
-    fireEvent.click(details);
-
-    expect(details).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("MASTER-SKU-001")).not.toBeInTheDocument();
-    expect(screen.getByText("Soft cotton")).toBeInTheDocument();
+      screen.getByRole("region", { name: "description" }),
+    ).toHaveTextContent("Soft cotton");
   });
 
   // Stock with no price cannot be bought, so the status agrees with the button.
