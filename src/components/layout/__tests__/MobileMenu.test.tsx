@@ -86,6 +86,26 @@ describe("MobileMenu", () => {
     ).toHaveAttribute("href", "/us/en/account");
   });
 
+  it("does not show the contact link", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MobileMenu
+        rootCategories={[]}
+        basePath="/us/en"
+        wholesaleEnabled={false}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+    expect(
+      within(await screen.findByRole("dialog", { name: "Menu" })).queryByRole(
+        "link",
+        { name: "Contact" },
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("links to the seller directory only when the marketplace is enabled", async () => {
     const user = userEvent.setup();
 
