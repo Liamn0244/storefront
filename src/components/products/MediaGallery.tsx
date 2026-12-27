@@ -148,11 +148,16 @@ function MediaGalleryInner({
 
       {/* Desktop: a strip of square thumbnails at the left choosing the
           large image beside it; the large image opens the lightbox. */}
-      <div className="hidden gap-3 lg:flex">
+      <div
+        className={cn(
+          "relative hidden lg:block",
+          hasMultipleImages && "lg:pl-21",
+        )}
+      >
         {hasMultipleImages && (
-          <ul className="flex max-h-[calc(100svh-8rem)] w-18 shrink-0 flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="absolute inset-y-0 left-0 flex w-18 flex-col gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.map((image, index) => (
-              <li key={image.id}>
+              <li className="shrink-0" key={image.id}>
                 <button
                   aria-current={index === safeIndex ? "true" : undefined}
                   aria-label={`${productName}: ${galleryLabel} ${index + 1}`}
@@ -178,7 +183,7 @@ function MediaGalleryInner({
             ))}
           </ul>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <GalleryImageButton
             image={selectedImage}
             label={
