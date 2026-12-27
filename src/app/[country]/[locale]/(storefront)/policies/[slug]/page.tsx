@@ -109,7 +109,7 @@ export default async function PolicyPage({
 
   return (
     <>
-      <header className="mx-auto w-full max-w-7xl px-5 py-16 md:px-8 md:py-24">
+      <header className="mx-auto w-full max-w-7xl px-5 py-10 md:px-8 md:py-16">
         <p className="text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground">
           {t("eyebrow")}
         </p>
