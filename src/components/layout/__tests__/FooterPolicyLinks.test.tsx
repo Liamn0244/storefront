@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/data/store", () => ({ getStore: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: () => Promise.resolve((key: string) => key),
+}));
 vi.mock("@/lib/spree", () => ({
   isMarketplaceEnabled: () => false,
   isWholesaleEnabled: () => false,
@@ -10,7 +13,8 @@ vi.mock("@/components/layout/NewsletterSignup", () => ({
   NewsletterSignup: () => null,
 }));
 
-import { FooterPolicyLinks } from "@/components/layout/Footer";
+import { Footer, FooterPolicyLinks } from "@/components/layout/Footer";
+import { getStore } from "@/lib/data/store";
 
 describe("FooterPolicyLinks", () => {
   it("links every published policy by its Store API name and slug, in API order", () => {
@@ -59,5 +63,38 @@ describe("FooterPolicyLinks", () => {
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("Footer", () => {
+  it("renders the copyright notice without a trailing period", async () => {
+    vi.mocked(getStore).mockResolvedValue({
+      id: "store_1",
+      name: "Spree Store",
+      seo_title: null,
+      meta_description: null,
+      meta_keywords: null,
+      facebook: null,
+      twitter: null,
+      instagram: null,
+      customer_support_email: null,
+      logo_url: null,
+      storefront_url: null,
+    });
+
+    render(
+      await Footer({
+        basePath: "/us/en",
+        locale: "en",
+        categoryLinks: null,
+        policyLinks: null,
+      }),
+    );
+
+    expect(
+      screen.getByText(`© ${new Date().getFullYear()} Spree Store`, {
+        exact: true,
+      }),
+    ).toBeInTheDocument();
   });
 });

@@ -206,7 +206,7 @@ export async function Footer({
             <div className="flex flex-wrap gap-x-6 gap-y-3">{policyLinks}</div>
 
             <p className="text-sm font-light text-muted-foreground">
-              &copy; <CurrentYear /> {storeName}.
+              &copy; <CurrentYear /> {storeName}
             </p>
           </div>
         </div>
