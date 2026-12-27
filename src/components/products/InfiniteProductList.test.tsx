@@ -136,4 +136,34 @@ describe("InfiniteProductList", () => {
     });
     expect(placeholders()).toHaveLength(0);
   });
+
+  it("replaces visible placeholders instead of moving them after the new products", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({
+      data: [product("three"), product("four")],
+      meta: { pages: 3 },
+    });
+    const { container } = render(
+      <InfiniteProductList
+        initialProducts={[product("one"), product("two")]}
+        initialPage={1}
+        totalPages={3}
+        totalCount={6}
+        listParams={{ limit: 2 }}
+        fetchPage={fetchPage}
+        basePath="/us/en"
+      />,
+    );
+    const placeholders = () =>
+      container.querySelectorAll('[aria-hidden="true"].min-w-0');
+    const previous = Array.from(placeholders());
+    expect(previous).toHaveLength(2);
+
+    await act(async () => {
+      intersect?.();
+    });
+
+    expect(visibleIds()).toEqual(["one", "two", "three", "four"]);
+    expect(placeholders()).toHaveLength(2);
+    expect(previous.every((node) => !node.isConnected)).toBe(true);
+  });
 });
