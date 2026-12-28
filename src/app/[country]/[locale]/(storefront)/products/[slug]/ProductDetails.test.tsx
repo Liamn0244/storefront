@@ -1,11 +1,13 @@
 import type { Product } from "@spree/sdk";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { trackViewItem } from "@/lib/analytics/gtm";
 import {
-  trackKlaviyoAddedToCart,
-  trackKlaviyoViewedProduct,
-} from "@/lib/analytics/klaviyo";
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { type CommerceEventType, track } from "@/lib/analytics";
 import { PRODUCT_PAGE_EXPAND } from "@/lib/data/cached";
 import { ProductDetails } from "./ProductDetails";
 
@@ -41,15 +43,15 @@ vi.mock("@/contexts/StoreContext", () => ({
   useStore: () => ({ currency: "USD" }),
 }));
 
-vi.mock("@/lib/analytics/gtm", () => ({
-  trackAddToCart: vi.fn(),
-  trackViewItem: vi.fn(),
-}));
+vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
-vi.mock("@/lib/analytics/klaviyo", () => ({
-  trackKlaviyoAddedToCart: vi.fn(),
-  trackKlaviyoViewedProduct: vi.fn(),
-}));
+/** The events of one type the page sent, in order. */
+function tracked(type: CommerceEventType) {
+  return vi
+    .mocked(track)
+    .mock.calls.map(([event]) => event)
+    .filter((event) => event.type === type);
+}
 
 const productWithoutCustomVariants = {
   id: "product-1",
@@ -87,7 +89,7 @@ const productWithoutCustomVariants = {
 
 describe("ProductDetails", () => {
   it("tracks one view per product, not per product object", () => {
-    vi.mocked(trackKlaviyoViewedProduct).mockClear();
+    vi.mocked(track).mockClear();
     const { rerender } = render(
       <ProductDetails
         product={productWithoutCustomVariants}
@@ -102,7 +104,7 @@ describe("ProductDetails", () => {
         basePath="/us/en"
       />,
     );
-    expect(trackKlaviyoViewedProduct).toHaveBeenCalledTimes(1);
+    expect(tracked("product_viewed")).toHaveLength(1);
 
     rerender(
       <ProductDetails
@@ -110,11 +112,11 @@ describe("ProductDetails", () => {
         basePath="/us/en"
       />,
     );
-    expect(trackKlaviyoViewedProduct).toHaveBeenCalledTimes(2);
+    expect(tracked("product_viewed")).toHaveLength(2);
   });
 
-  it("sends Klaviyo Added to Cart once the item is in the cart", async () => {
-    vi.mocked(trackKlaviyoAddedToCart).mockClear();
+  it("reports an added product once the item is in the cart", async () => {
+    vi.mocked(track).mockClear();
     cart.addItem.mockResolvedValueOnce(true);
     render(
       <ProductDetails
@@ -125,11 +127,13 @@ describe("ProductDetails", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
 
-    await waitFor(() => expect(trackKlaviyoAddedToCart).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(tracked("product_added_to_cart")).toHaveLength(1),
+    );
   });
 
-  it("sends no Klaviyo Added to Cart when the add fails", async () => {
-    vi.mocked(trackKlaviyoAddedToCart).mockClear();
+  it("reports nothing when the add fails", async () => {
+    vi.mocked(track).mockClear();
     cart.addItem.mockClear();
     cart.addItem.mockResolvedValueOnce(false);
     render(
@@ -139,10 +143,12 @@ describe("ProductDetails", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
-
-    await waitFor(() => expect(cart.addItem).toHaveBeenCalled());
-    expect(trackKlaviyoAddedToCart).not.toHaveBeenCalled();
+    // Resolves after the failed add has been handled.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /addToCart/ }));
+    });
+    expect(cart.addItem).toHaveBeenCalled();
+    expect(tracked("product_added_to_cart")).toEqual([]);
   });
 
   it("requests the default variant for the product page", () => {
@@ -325,9 +331,8 @@ describe("ProductDetails", () => {
       expect(screen.getAllByText("outOfStock")).toHaveLength(2);
     });
 
-    it("reports the linked variant in the view events", () => {
-      vi.mocked(trackViewItem).mockClear();
-      vi.mocked(trackKlaviyoViewedProduct).mockClear();
+    it("reports the linked variant in the view event", () => {
+      vi.mocked(track).mockClear();
       render(
         <ProductDetails
           product={{ ...product, default_variant_id: "variant-s" } as Product}
@@ -336,21 +341,17 @@ describe("ProductDetails", () => {
         />,
       );
 
-      const linked = expect.objectContaining({ id: "variant-m" });
-      expect(trackViewItem).toHaveBeenCalledWith(
-        expect.anything(),
-        "USD",
-        linked,
-      );
-      expect(trackKlaviyoViewedProduct).toHaveBeenCalledWith(
-        expect.anything(),
-        "/us/en",
-        linked,
-      );
+      expect(tracked("product_viewed")).toEqual([
+        expect.objectContaining({
+          variant: expect.objectContaining({ id: "variant-m" }),
+          currency: "USD",
+          basePath: "/us/en",
+        }),
+      ]);
     });
 
-    it("reports the product in the view events without a link", () => {
-      vi.mocked(trackViewItem).mockClear();
+    it("reports the product in the view event without a link", () => {
+      vi.mocked(track).mockClear();
       render(
         <ProductDetails
           product={{ ...product, default_variant_id: "variant-s" } as Product}
@@ -358,11 +359,9 @@ describe("ProductDetails", () => {
         />,
       );
 
-      expect(trackViewItem).toHaveBeenCalledWith(
-        expect.anything(),
-        "USD",
-        null,
-      );
+      expect(tracked("product_viewed")).toEqual([
+        expect.objectContaining({ variant: null, currency: "USD" }),
+      ]);
     });
 
     it("opens on the default variant for an unknown id", () => {

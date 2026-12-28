@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
+import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { Button } from "@/components/ui/button";
@@ -23,16 +23,8 @@ import {
 import { useCart } from "@/contexts/CartContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { useOpenOnceMounted } from "@/hooks/useLazyOverlay";
-import { trackRemoveFromCart, trackViewCart } from "@/lib/analytics/gtm";
+import { track } from "@/lib/analytics";
 import { extractBasePath } from "@/lib/utils/path";
-
-const ExpressCheckoutButton = dynamic(
-  () =>
-    import("@/components/checkout/ExpressCheckoutButton").then((m) => ({
-      default: m.ExpressCheckoutButton,
-    })),
-  { ssr: false },
-);
 
 const TOTAL_ROW_CLASS =
   "flex items-center justify-between gap-4 text-body font-light text-muted-foreground max-lg:landscape:gap-2 max-lg:landscape:leading-4";
@@ -74,7 +66,7 @@ export function CartDrawerSheet() {
     if (sheetOpen && cart) markCartShown();
   }, [sheetOpen, cart, markCartShown]);
 
-  // Track view_cart when drawer opens with items (fire once per open)
+  // Track cart_viewed when drawer opens with items (fire once per open)
   useEffect(() => {
     if (
       isOpen &&
@@ -82,7 +74,7 @@ export function CartDrawerSheet() {
       cart.total_quantity > 0 &&
       !viewCartFiredRef.current
     ) {
-      trackViewCart(cart);
+      track({ type: "cart_viewed", cart });
       viewCartFiredRef.current = true;
     }
     if (!isOpen) {
@@ -241,7 +233,11 @@ export function CartDrawerSheet() {
                               onClick={async () => {
                                 await removeItem(item.id);
                                 if (cart) {
-                                  trackRemoveFromCart(item, cart.currency);
+                                  track({
+                                    type: "product_removed_from_cart",
+                                    lineItem: item,
+                                    currency: cart.currency,
+                                  });
                                 }
                               }}
                             >

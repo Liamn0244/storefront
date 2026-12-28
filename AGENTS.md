@@ -117,12 +117,14 @@ src/
 ├── hooks/                        # Shared client hooks
 ├── i18n/                         # next-intl setup
 ├── lib/
-│   ├── analytics/                # Google Tag Manager and Klaviyo events
+│   ├── analytics/                # Ecommerce events and the providers that receive them
+│   ├── checkout/                 # What checkout decides from the cart, as pure functions
 │   ├── constants/                # Shared constants (policy links)
 │   ├── data/                     # Server Actions for data fetching
 │   ├── emails/                   # Transactional emails (React Email) and sending
 │   ├── markdown/                 # Markdown pages for agents: rewrites, builders, escaping
 │   ├── metadata/                 # generateMetadata builders per page type
+│   ├── payments/                 # Payment gateways: the contract, the list and one lazy folder each
 │   ├── spree/                    # SDK client, cookies, auth refresh, surfaces
 │   ├── utils/                    # Small shared helpers (addresses, prices, filters, paths, …)
 │   └── webhooks/                 # Handlers for Spree webhook events
@@ -250,6 +252,38 @@ const cartId = await requireCartId();
 const options = await getCartOptions(); // { spreeToken, token }
 await getClient().carts.items.update(cartId, lineItemId, { quantity: 2 }, options);
 ```
+
+## Analytics
+
+Pages and components report what a shopper did with one typed event, `track({ type: "cart_viewed", cart })` from `@/lib/analytics`. They never name a vendor. The events are in `src/lib/analytics/events.ts`; they follow GA4's ecommerce events and carry Spree objects. `track()` calls every provider synchronously and keeps its errors off the page, so don't wrap it in `try` or load a provider lazily: an event sent just before a navigation would be lost.
+
+To add a provider:
+
+1. Create `src/lib/analytics/<vendor>/provider.ts` exporting an `AnalyticsProvider` (`src/lib/analytics/types.ts`): an id, a consent category and a handler for each event it wants. Mapping to the vendor's format, deduplication and sign-out hooks stay in that folder.
+2. Add it to the list in `src/lib/analytics/providers.ts`.
+3. If it loads a script, render that from a Server Component in the same folder and add it to `src/lib/analytics/scripts.tsx`, which reads the account id from a server-side variable. Document the variable in `.env.example`.
+
+Code outside `src/lib/analytics/` imports only `@/lib/analytics` and `@/lib/analytics/scripts`; a Biome rule enforces it.
+
+## Payment gateways
+
+A gateway is an entry in the list in `src/lib/payments/index.ts` plus a folder beside it that holds its SDK, form and wallet buttons. The entry is in checkout's bundle and says which Spree method types the gateway handles; the folder downloads through `load`, once the shopper selects one of its methods or the cart can be offered express checkout. Checkout keeps what every gateway shares (methods, billing address, session, amount checks) and never names one. Stripe, Adyen and PayPal are the examples: a form that pays when asked, a form whose approval places the order, and buttons that open the gateway's own window.
+
+To add a gateway:
+
+1. Create `src/lib/payments/<gateway>/index.tsx` exporting what `GatewayModule` (`src/lib/payments/types.ts`) asks for: a `Form` that calls `onReady` with its handle once it can take a payment, and optionally `confirmSavedCard` and `ExpressButton`. Key the SDK's component by what it can't change in place, such as a client secret, and return `GatewayUnavailable` when the session lacks what the SDK needs. Import the SDK and its stylesheet with the form: they download together, and a popup must open straight from the click.
+2. Add its entry to `gateways`, with `load: () => import("./<gateway>")`. Import nothing else from the folder there. List only the types Spree 6 sends (`Spree::Gateway.api_type`). Set `completesOnApproval` when the form's `onApproved` places the order, so Pay now never does, and `approvesInWindow` when the shopper approves in the gateway's own window.
+3. Extend the payment rules in `biome.json` with its SDK package and folder. Overrides replace the rule's options, so add both to every copy, and give the new folder its own.
+
+Code outside `src/lib/payments/` imports only `@/lib/payments`, and only a gateway's folder imports its SDK; a Biome rule enforces both. Load a gateway in a component with `useGatewayModule` (`src/hooks/`), which also reports a failed download and retries it.
+
+## Checkout rules
+
+What checkout decides from the cart alone is a pure function in `src/lib/checkout/`: which requirements are unmet and in which section each message goes, whether the cart lacks only its payment, whether the delivery changed, whether checkout is complete, and how order field values are read and sent. Ask `@/lib/checkout` instead of reading `cart.requirements` or `cart.current_step` in a component, so every checkout page and browser agent gets the same answer. A new rule takes the cart, returns facts and comes with a unit test that needs no mocks.
+
+The rest stays in `CheckoutPageContent.tsx`, which developers may rewrite: the order of the steps in `placeOrder`, requests, translated text, scrolling and focus. So do the checks the cart can't answer: guest policy consent and input not saved yet. `canPlaceOrder(cart)` covers none of these, so it is not permission to charge. `canOfferExpressCheckout` stays in `src/lib/utils/`, because it asks the gateway list and `src/lib/checkout/` must not depend on `src/lib/payments/`.
+
+Files in `src/lib/checkout/` import no React, Next.js, components, contexts, Server Actions, analytics or gateways, and code outside imports only `@/lib/checkout`; a Biome rule enforces both.
 
 ## State Management
 
