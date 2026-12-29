@@ -19,7 +19,18 @@ interface LocaleOptions {
   country: CountryCode;
 }
 
+/**
+ * The only fields the sitemap reads, sent as `fields` so the Store API skips
+ * serializing whole products: a page of 100 drops from megabytes to a few
+ * kilobytes. `updated_at` is not returned by Spree 6 today and is ignored; it
+ * is asked for so `<lastmod>` appears once the API exposes it. Add a field
+ * here before reading it in src/app/sitemap.ts, or it will be missing.
+ */
+const PRODUCT_FIELDS = ["slug", "updated_at"] as const;
+const CATEGORY_FIELDS = ["permalink", "is_root", "updated_at"] as const;
+
 export type SitemapProduct = Product & {
+  // Unused while sitemap images are off; kept so they can be restored.
   media?: Media[];
   updated_at?: string;
 };
@@ -62,12 +73,17 @@ export async function getSitemapResourceCount(
   let count: number;
   switch (resource) {
     case "products":
-      count = (await client.products.list(query, options)).meta.count;
+      count = (
+        await client.products.list(
+          { ...query, fields: [...PRODUCT_FIELDS] },
+          options,
+        )
+      ).meta.count;
       break;
     case "categories":
       count = (
         await client.categories.list(
-          { ...query, parent_id_not_null: true },
+          { ...query, parent_id_not_null: true, fields: [...CATEGORY_FIELDS] },
           options,
         )
       ).meta.count;
@@ -103,8 +119,12 @@ export async function getSitemapProductPage(
   "use cache: remote";
   cacheLife("tenMinutes");
   cacheTag("sitemap", "products", `sitemap-market:${marketId}`);
+  // No `expand: ["media"]`: the sitemap no longer lists product images (see
+  // productEntry in src/app/sitemap.ts), and leaving media out keeps each
+  // page of products small. To restore them, add `expand: ["media"]` and put
+  // "media" in PRODUCT_FIELDS.
   const response = await getClient().products.list(
-    { page, limit, expand: ["media"] },
+    { page, limit, fields: [...PRODUCT_FIELDS] },
     options,
   );
   return response.data as SitemapProduct[];
@@ -120,7 +140,7 @@ export async function getSitemapCategoryPage(
   cacheLife("tenMinutes");
   cacheTag("sitemap", "categories", `sitemap-market:${marketId}`);
   const response = await getClient().categories.list(
-    { page, limit, parent_id_not_null: true },
+    { page, limit, parent_id_not_null: true, fields: [...CATEGORY_FIELDS] },
     options,
   );
   return response.data;

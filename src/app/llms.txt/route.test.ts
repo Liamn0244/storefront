@@ -30,7 +30,7 @@ vi.mock("@/lib/store", async (importOriginal) => ({
   getStoreUrl: () => api.storeUrl,
 }));
 vi.mock("../sitemap", () => ({
-  generateSitemaps: async () => [{ id: 0 }],
+  listSitemapTargets: async () => ["us_en"],
 }));
 
 import { GET } from "./route";
@@ -86,7 +86,9 @@ describe("GET /llms.txt", () => {
       "- [Rückgabe](https://shop.example/de/de/policies/returns-policy.md)",
     );
     expect(text).not.toContain("## Other markets");
-    expect(text).toContain("- [Sitemap](https://shop.example/sitemap/0.xml)");
+    expect(text).toContain(
+      "- [Sitemap](https://shop.example/sitemap-us_en.xml)",
+    );
   });
 
   it("names the other markets and links each one's home page", async () => {

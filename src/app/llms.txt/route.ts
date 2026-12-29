@@ -18,7 +18,7 @@ import { getXDefaultTarget } from "@/lib/metadata/alternates";
 import { buildCanonicalUrl } from "@/lib/seo";
 import { isMarketplaceEnabled } from "@/lib/spree";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
-import { generateSitemaps } from "../sitemap";
+import { listSitemapTargets } from "../sitemap";
 
 /**
  * Every market but the one at `target`, linked to its home page in its first
@@ -90,7 +90,9 @@ export async function GET(): Promise<Response> {
       .then((res) => res.data)
       .catch(logAndSkip("categories", [])),
     listPolicies(options).catch(logAndSkip("policies", [])),
-    storeUrl ? generateSitemaps() : [],
+    storeUrl
+      ? listSitemapTargets().catch(logAndSkip("sitemaps", []))
+      : ([] as string[]),
   ]);
 
   const body = buildLlmsTxt({
@@ -101,8 +103,8 @@ export async function GET(): Promise<Response> {
     policies,
     otherMarkets: otherMarkets(markets, target, linkFor),
     // Without a store URL the sitemap is empty, and robots.txt omits it too.
-    sitemapUrls: sitemaps.map(({ id }) =>
-      buildCanonicalUrl(storeUrl ?? "", `/sitemap/${id}.xml`),
+    sitemapUrls: sitemaps.map((target) =>
+      buildCanonicalUrl(storeUrl ?? "", `/sitemap-${target}.xml`),
     ),
   });
 

@@ -29,6 +29,7 @@ vi.mock("next/cache", () => ({
 import {
   getSitemapCategoryPage,
   getSitemapPolicyPage,
+  getSitemapProductPage,
   getSitemapResourceCount,
 } from "@/lib/data/sitemap";
 
@@ -62,7 +63,12 @@ describe("sitemap data cache", () => {
     ).resolves.toBe(19);
 
     expect(api.categoriesList).toHaveBeenCalledWith(
-      { page: 1, limit: 1, parent_id_not_null: true },
+      {
+        page: 1,
+        limit: 1,
+        parent_id_not_null: true,
+        fields: ["permalink", "is_root", "updated_at"],
+      },
       { country: "US", locale: "en" },
     );
     expect(cache.life).toHaveBeenCalledWith("tenMinutes");
@@ -82,8 +88,32 @@ describe("sitemap data cache", () => {
     });
 
     expect(api.categoriesList).toHaveBeenCalledWith(
-      { page: 2, limit: 100, parent_id_not_null: true },
+      {
+        page: 2,
+        limit: 100,
+        parent_id_not_null: true,
+        fields: ["permalink", "is_root", "updated_at"],
+      },
       { country: "US", locale: "de" },
+    );
+  });
+
+  it("asks only for the product fields the sitemap reads", async () => {
+    api.productsList.mockResolvedValue({ data: [], meta: { count: 0 } });
+    const options = { country: "US", locale: "en" } as const;
+
+    await getSitemapProductPage("market-1", 3, 100, options);
+    await getSitemapResourceCount("products", "market-1", options);
+
+    expect(api.productsList).toHaveBeenNthCalledWith(
+      1,
+      { page: 3, limit: 100, fields: ["slug", "updated_at"] },
+      options,
+    );
+    expect(api.productsList).toHaveBeenNthCalledWith(
+      2,
+      { page: 1, limit: 1, fields: ["slug", "updated_at"] },
+      options,
     );
   });
 
