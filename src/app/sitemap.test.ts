@@ -187,7 +187,7 @@ describe("localized sitemap generation", () => {
     );
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://store.example/us/en",
@@ -212,7 +212,7 @@ describe("localized sitemap generation", () => {
       .mockImplementation(() => undefined);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries.map((entry) => entry.url)).toEqual(
       expect.arrayContaining([
@@ -235,7 +235,7 @@ describe("localized sitemap generation", () => {
       .mockImplementation(() => undefined);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries.map((entry) => entry.url)).toEqual(
       expect.arrayContaining([
@@ -250,11 +250,10 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps product positions when an optional count fails only during discovery", async () => {
-    // Two locales of 3 static pages + 490 products stay within one 1,000-URL
-    // chunk during discovery; their 40 collections push the recovered total
-    // across two chunks.
-    api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
-    mockCatalog(490, 0, 20);
+    // 3 static pages + 990 products stay within one 1,000-URL chunk during
+    // discovery; 20 collections push the recovered total across two chunks.
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(990, 0, 20);
     const workingCollections = api.collectionsList.getMockImplementation();
     api.collectionsList.mockRejectedValue(new Error("collections down"));
     const consoleError = vi
@@ -264,24 +263,23 @@ describe("localized sitemap generation", () => {
       "@/app/sitemap"
     );
 
-    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }]);
+    await expect(generateSitemaps()).resolves.toEqual([{ id: "us_en_0" }]);
 
     // Collections recover before the advertised chunk is requested.
     api.collectionsList.mockImplementation(
       workingCollections as NonNullable<typeof workingCollections>,
     );
-    const chunk0 = (await sitemap({ id: Promise.resolve("0") })).map(
+    const chunk0 = (await sitemap({ id: Promise.resolve("us_en_0") })).map(
       (entry) => entry.url,
     );
-    const chunk1 = (await sitemap({ id: Promise.resolve("1") })).map(
+    const chunk1 = (await sitemap({ id: Promise.resolve("us_en_1") })).map(
       (entry) => entry.url,
     );
 
     // Every product is still in the one chunk discovery advertised.
-    expect(chunk0).toContain("https://store.example/us/en/products/p-489");
-    expect(chunk0).toContain("https://store.example/ca/en/products/p-489");
+    expect(chunk0).toContain("https://store.example/us/en/products/p-989");
     expect(chunk0.filter((url) => url.includes("/products/"))).toHaveLength(
-      980,
+      990,
     );
     // Only collections spill into the chunk discovery didn't advertise.
     expect(chunk1.length).toBeGreaterThan(0);
@@ -294,28 +292,48 @@ describe("localized sitemap generation", () => {
     mockCatalog(1, 1);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(api.sellersList).not.toHaveBeenCalled();
     expect(entries.some((entry) => entry.url.includes("/sellers"))).toBe(false);
   });
 
-  it("reuses translated catalog pages across countries with the same locale", async () => {
+  it("lists one country and locale per sitemap file", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
     mockCatalog(2, 1);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
-
-    expect(entries).toHaveLength(12);
-    expect(entries.map((entry) => entry.url)).toEqual(
-      expect.arrayContaining([
-        "https://store.example/us/en/products/p-0",
-        "https://store.example/ca/en/products/p-0",
-        "https://store.example/us/en/c/c-0",
-        "https://store.example/ca/en/c/c-0",
-      ]),
+    const us = (await sitemap({ id: Promise.resolve("us_en_0") })).map(
+      (entry) => entry.url,
     );
+    const ca = (await sitemap({ id: Promise.resolve("ca_en_0") })).map(
+      (entry) => entry.url,
+    );
+
+    expect(us).toHaveLength(6);
+    expect(
+      us.every((url) => url.startsWith("https://store.example/us/en")),
+    ).toBe(true);
+    expect(us).toContain("https://store.example/us/en/products/p-0");
+    expect(ca).toHaveLength(6);
+    expect(
+      ca.every((url) => url.startsWith("https://store.example/ca/en")),
+    ).toBe(true);
+    expect(ca).toContain("https://store.example/ca/en/c/c-0");
+  });
+
+  it("counts and loads only the requested country and locale", async () => {
+    api.marketsList.mockResolvedValue({
+      data: [{ ...marketCountries("US")[0], supported_locales: ["en", "de"] }],
+    });
+    mockCatalog(2, 1);
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    await sitemap({ id: Promise.resolve("us_en_0") });
+
+    expect(
+      api.productsList.mock.calls.filter(([params]) => params.limit === 1),
+    ).toHaveLength(1);
     expect(
       api.productsList.mock.calls.filter(([params]) => params.limit === 100),
     ).toHaveLength(1);
@@ -329,9 +347,11 @@ describe("localized sitemap generation", () => {
     mockCatalog(30_000, 0);
     const { generateSitemaps } = await import("@/app/sitemap");
 
-    await expect(generateSitemaps()).resolves.toEqual(
-      Array.from({ length: 61 }, (_, id) => ({ id })),
-    );
+    // Each country/locale: 3 static pages + 30,000 products = 31 chunks.
+    await expect(generateSitemaps()).resolves.toEqual([
+      ...Array.from({ length: 31 }, (_, n) => ({ id: `us_en_${n}` })),
+      ...Array.from({ length: 31 }, (_, n) => ({ id: `ca_en_${n}` })),
+    ]);
     expect(
       api.productsList.mock.calls.filter(([params]) => params.limit === 100),
     ).toHaveLength(0);
@@ -345,7 +365,7 @@ describe("localized sitemap generation", () => {
     mockCatalog(30_000, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("1") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_1") });
     const loadedPages = api.productsList.mock.calls
       .filter(([params]) => params.limit === 100)
       .map(([params]) => params.page);
@@ -396,17 +416,17 @@ describe("localized sitemap generation", () => {
     api.collectionsList.mockResolvedValue({ data: [], meta: { count: 0 } });
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
-    const urls = entries.map((entry) => entry.url);
-
-    expect(urls).toContain("https://store.example/us/en/products/us-product-0");
-    expect(urls).not.toContain(
-      "https://store.example/as/en/products/us-product-0",
+    const us = (await sitemap({ id: Promise.resolve("us_en_0") })).map(
+      (entry) => entry.url,
     );
-    expect(entries).toHaveLength(8);
-    expect(
-      api.productsList.mock.calls.filter(([params]) => params.limit === 1),
-    ).toHaveLength(2);
+    const as = (await sitemap({ id: Promise.resolve("as_en_0") })).map(
+      (entry) => entry.url,
+    );
+
+    expect(us).toContain("https://store.example/us/en/products/us-product-0");
+    expect(us).toHaveLength(5);
+    expect(as.some((url) => url.includes("/products/"))).toBe(false);
+    expect(as).toHaveLength(3);
   });
 
   it("does not retain process-level catalog pages across sitemap requests", async () => {
@@ -414,8 +434,8 @@ describe("localized sitemap generation", () => {
     mockCatalog(1, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    await sitemap({ id: Promise.resolve("0") });
-    await sitemap({ id: Promise.resolve("0") });
+    await sitemap({ id: Promise.resolve("us_en_0") });
+    await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(
       api.productsList.mock.calls.filter(([params]) => params.limit === 100),
@@ -442,7 +462,7 @@ describe("localized sitemap generation", () => {
     api.collectionsList.mockResolvedValue({ data: [], meta: { count: 0 } });
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries.map((entry) => entry.url)).toContain(
       "https://store.example/us/en/c/coffee",
@@ -486,13 +506,15 @@ describe("localized sitemap generation", () => {
     );
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
-    const urls = entries.map((entry) => entry.url);
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
+    const german = await sitemap({ id: Promise.resolve("us_de_0") });
 
-    expect(urls.slice(-6)).toEqual([
+    expect(entries.map((entry) => entry.url).slice(-3)).toEqual([
       "https://store.example/us/en/collections/col-0",
       "https://store.example/us/en/policies/returns",
       "https://store.example/us/en/policies/shipping",
+    ]);
+    expect(german.map((entry) => entry.url).slice(-3)).toEqual([
       "https://store.example/us/de/collections/col-0",
       "https://store.example/us/de/policies/rueckgabe",
       "https://store.example/us/de/policies/versand",
@@ -522,8 +544,8 @@ describe("localized sitemap generation", () => {
       "@/app/sitemap"
     );
 
-    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }]);
-    const urls = (await sitemap({ id: Promise.resolve("0") })).map(
+    await expect(generateSitemaps()).resolves.toEqual([{ id: "us_en_0" }]);
+    const urls = (await sitemap({ id: Promise.resolve("us_en_0") })).map(
       (entry) => entry.url,
     );
 
@@ -539,10 +561,10 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps product positions when the policy count fails only during discovery", async () => {
-    // Two locales of 3 static pages + 490 products stay within one 1,000-URL
-    // chunk during discovery; 20 policies push the recovered total across two.
-    api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
-    mockCatalog(490, 0);
+    // 3 static pages + 990 products stay within one 1,000-URL chunk during
+    // discovery; 20 policies push the recovered total across two.
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(990, 0);
     const policies = Array.from({ length: 20 }, (_, index) => ({
       id: `pol_${index}`,
       name: `Policy ${index}`,
@@ -559,18 +581,18 @@ describe("localized sitemap generation", () => {
       "@/app/sitemap"
     );
 
-    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }]);
+    await expect(generateSitemaps()).resolves.toEqual([{ id: "us_en_0" }]);
 
     api.policiesList.mockResolvedValue({ data: policies });
-    const chunk0 = (await sitemap({ id: Promise.resolve("0") })).map(
+    const chunk0 = (await sitemap({ id: Promise.resolve("us_en_0") })).map(
       (entry) => entry.url,
     );
-    const chunk1 = (await sitemap({ id: Promise.resolve("1") })).map(
+    const chunk1 = (await sitemap({ id: Promise.resolve("us_en_1") })).map(
       (entry) => entry.url,
     );
 
     expect(chunk0.filter((url) => url.includes("/products/"))).toHaveLength(
-      980,
+      990,
     );
     expect(chunk1.length).toBeGreaterThan(0);
     expect(chunk1.every((url) => url.includes("/policies/"))).toBe(true);
@@ -596,9 +618,14 @@ describe("localized sitemap generation", () => {
       "@/app/sitemap"
     );
 
-    await expect(generateSitemaps()).resolves.toEqual([{ id: 0 }, { id: 1 }]);
+    await expect(generateSitemaps()).resolves.toEqual([
+      { id: "us_en_0" },
+      { id: "us_en_1" },
+    ]);
     expect(
-      (await sitemap({ id: Promise.resolve("1") })).map((entry) => entry.url),
+      (await sitemap({ id: Promise.resolve("us_en_1") })).map(
+        (entry) => entry.url,
+      ),
     ).toEqual(["https://store.example/us/en/policies/returns"]);
   });
 
@@ -614,7 +641,10 @@ describe("localized sitemap generation", () => {
     mockCatalog(1, 1);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = [
+      ...(await sitemap({ id: Promise.resolve("us_en_0") })),
+      ...(await sitemap({ id: Promise.resolve("us_de_0") })),
+    ];
     const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
     for (const url of [
@@ -636,7 +666,7 @@ describe("localized sitemap generation", () => {
     mockCatalog(0, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
   });
@@ -646,7 +676,7 @@ describe("localized sitemap generation", () => {
     mockCatalog(0, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
-    const entries = await sitemap({ id: Promise.resolve("0") });
+    const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
     expect(entries).toHaveLength(3);
     expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
@@ -655,10 +685,38 @@ describe("localized sitemap generation", () => {
   it("rejects invalid sitemap chunk identifiers before loading data", async () => {
     const { default: sitemap } = await import("@/app/sitemap");
 
-    await expect(sitemap({ id: Promise.resolve("-1") })).resolves.toEqual([]);
-    await expect(sitemap({ id: Promise.resolve("invalid") })).resolves.toEqual(
+    for (const id of ["-1", "0", "invalid", "us_en", "us_en_-1", "us_en_01"]) {
+      await expect(sitemap({ id: Promise.resolve(id) })).resolves.toEqual([]);
+    }
+    expect(api.marketsList).not.toHaveBeenCalled();
+  });
+
+  it("returns nothing for a country and locale no Market serves", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US") });
+    mockCatalog(1, 1);
+    const { default: sitemap } = await import("@/app/sitemap");
+
+    await expect(sitemap({ id: Promise.resolve("de_de_0") })).resolves.toEqual(
       [],
     );
-    expect(api.marketsList).not.toHaveBeenCalled();
+    expect(api.productsList).not.toHaveBeenCalled();
+  });
+
+  it("counts the chunks of one country and locale from its own catalog", async () => {
+    api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
+    mockCatalog(1_500, 0);
+    const { countTargetSitemaps, listSitemapTargets } = await import(
+      "@/app/sitemap"
+    );
+
+    await expect(listSitemapTargets()).resolves.toEqual(["us_en", "ca_en"]);
+    await expect(countTargetSitemaps("CA_en")).resolves.toEqual([
+      { id: "ca_en_0" },
+      { id: "ca_en_1" },
+    ]);
+    expect(
+      api.productsList.mock.calls.filter(([params]) => params.limit === 1),
+    ).toHaveLength(1);
+    await expect(countTargetSitemaps("de_de")).resolves.toBeUndefined();
   });
 });

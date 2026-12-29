@@ -66,7 +66,19 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   async rewrites() {
-    return { beforeFiles: MARKDOWN_REWRITES, afterFiles: [], fallback: [] };
+    return {
+      beforeFiles: [
+        ...MARKDOWN_REWRITES,
+        // One sitemap index per country/locale, at the site root so the
+        // `/sitemap/…` chunks it lists sit below it, as Google requires.
+        {
+          source: "/sitemap-:target.xml",
+          destination: "/api/sitemap-index/:target",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

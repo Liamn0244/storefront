@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getStoreUrl } from "@/lib/store";
-import { countSitemaps } from "./sitemap";
+import { defaultSitemapTargetKey, listSitemapTargets } from "./sitemap";
 
 /** Any later page of a Markdown listing, such as `/us/en/c/men.md?page=2`. */
 const MARKDOWN_PAGINATION_RULE = "/*.md?*page=*";
@@ -9,17 +9,19 @@ const MARKDOWN_PAGINATION_RULE = "/*.md?*page=*";
 export default async function robots(): Promise<MetadataRoute.Robots> {
   "use cache";
   const baseUrl = (getStoreUrl() || "").replace(/\/$/, "") || undefined;
-  let sitemaps: Array<{ id: number }>;
+  let targets: string[];
   try {
-    sitemaps = await countSitemaps();
-    // Regenerated in the background every hour, so the sitemap index follows
-    // catalog growth without freezing the chunk list at deployment time, and
-    // crawlers get robots.txt from the CDN instead of a function each time.
+    // One sitemap index per country/locale (see `/sitemap-{target}.xml` in
+    // next.config.ts), so this list follows the Markets, not catalog size.
+    targets = await listSitemapTargets();
+    // Regenerated in the background every hour, so the list follows Market
+    // changes without freezing at deployment time, and crawlers get
+    // robots.txt from the CDN instead of a function each time.
     cacheLife("hours");
   } catch {
     // The Store API is down (or unreachable during the build): list the
-    // first chunk, and keep that answer only for minutes, not for an hour.
-    sitemaps = [{ id: 0 }];
+    // default country/locale, and keep that answer only for minutes.
+    targets = [defaultSitemapTargetKey()];
     cacheLife("minutes");
   }
 
@@ -45,7 +47,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     ],
     ...(baseUrl
       ? {
-          sitemap: sitemaps.map((s) => `${baseUrl}/sitemap/${s.id}.xml`),
+          sitemap: targets.map((target) => `${baseUrl}/sitemap-${target}.xml`),
           host: baseUrl,
         }
       : {}),

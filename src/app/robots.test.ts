@@ -1,12 +1,15 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { cacheLife, countSitemaps } = vi.hoisted(() => ({
+const { cacheLife, listSitemapTargets } = vi.hoisted(() => ({
   cacheLife: vi.fn(),
-  countSitemaps: vi.fn(),
+  listSitemapTargets: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ cacheLife }));
-vi.mock("./sitemap", () => ({ countSitemaps }));
+vi.mock("./sitemap", () => ({
+  defaultSitemapTargetKey: () => "us_en",
+  listSitemapTargets,
+}));
 vi.mock("@/lib/store", () => ({ getStoreUrl: () => "https://shop.example" }));
 
 import robots from "./robots";
@@ -57,28 +60,29 @@ async function rulesForEveryone(): Promise<Rule[]> {
 describe("robots.txt", () => {
   beforeEach(() => {
     cacheLife.mockReset();
-    countSitemaps.mockReset();
-    countSitemaps.mockResolvedValue([{ id: 0 }]);
+    listSitemapTargets.mockReset();
+    listSitemapTargets.mockResolvedValue(["us_en"]);
   });
 
-  it("lists every sitemap chunk and keeps the answer for hours", async () => {
-    countSitemaps.mockResolvedValue([{ id: 0 }, { id: 1 }]);
+  it("lists one sitemap index per country and locale and keeps the answer for hours", async () => {
+    listSitemapTargets.mockResolvedValue(["us_en", "us_es", "de_de"]);
 
     const { sitemap } = await robots();
 
     expect(sitemap).toEqual([
-      "https://shop.example/sitemap/0.xml",
-      "https://shop.example/sitemap/1.xml",
+      "https://shop.example/sitemap-us_en.xml",
+      "https://shop.example/sitemap-us_es.xml",
+      "https://shop.example/sitemap-de_de.xml",
     ]);
     expect(cacheLife).toHaveBeenCalledWith("hours");
   });
 
   it("keeps the fallback for minutes when the Store API is down", async () => {
-    countSitemaps.mockRejectedValue(new TypeError("fetch failed"));
+    listSitemapTargets.mockRejectedValue(new TypeError("fetch failed"));
 
     const { sitemap } = await robots();
 
-    expect(sitemap).toEqual(["https://shop.example/sitemap/0.xml"]);
+    expect(sitemap).toEqual(["https://shop.example/sitemap-us_en.xml"]);
     expect(cacheLife).toHaveBeenCalledWith("minutes");
     expect(cacheLife).not.toHaveBeenCalledWith("hours");
   });

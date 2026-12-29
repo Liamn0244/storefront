@@ -192,17 +192,57 @@ function catalogKey(target: { marketId: string; locale: LocaleCode }): string {
 }
 
 /**
- * Splits the sitemap into bounded files. Counts are fetched once per
+ * A country/locale as sitemap ids spell it, such as `us_en`. Locales may
+ * contain `-`, so parts are joined with `_`.
+ */
+export function sitemapTargetKey(target: {
+  country: string;
+  locale: string;
+}): string {
+  return `${target.country}_${target.locale}`.toLowerCase();
+}
+
+/** The default country/locale's key, listed while the Store API is down. */
+export function defaultSitemapTargetKey(): string {
+  return sitemapTargetKey(getDefaultLocaleOptions());
+}
+
+/** Chunk ids of one country/locale: `us_en_0`, `us_en_1`, … */
+function targetChunkIds(
+  target: CountryLocale,
+  catalog: LocaleCatalog,
+): Array<{ id: string }> {
+  const count = Math.max(1, Math.ceil(catalogSize(catalog) / URLS_PER_SITEMAP));
+  const key = sitemapTargetKey(target);
+  return Array.from({ length: count }, (_, n) => ({ id: `${key}_${n}` }));
+}
+
+const SITEMAP_ID = /^(.+)_(0|[1-9]\d*)$/;
+
+function parseSitemapId(
+  id: string,
+): { targetKey: string; chunk: number } | undefined {
+  const match = SITEMAP_ID.exec(id);
+  if (!match?.[1].includes("_")) return undefined;
+  const chunk = Number(match[2]);
+  return Number.isSafeInteger(chunk)
+    ? { targetKey: match[1].toLowerCase(), chunk }
+    : undefined;
+}
+
+/**
+ * Splits the sitemap into bounded files, numbered within each country/locale,
+ * so every file lists one country/locale's pages. Counts are fetched once per
  * Market/locale pair: countries in one Market share an inventory, while two
  * Markets using the same locale may expose entirely different catalogs.
  */
-export async function generateSitemaps(): Promise<Array<{ id: number }>> {
+export async function generateSitemaps(): Promise<Array<{ id: string }>> {
   try {
     return await countSitemaps();
   } catch {
-    // API may be unavailable at build time. Return a single sitemap chunk that
-    // will be populated on demand when the API recovers.
-    return [{ id: 0 }];
+    // API may be unavailable at build time. Return the default country/locale's
+    // first chunk, populated on demand when the API recovers.
+    return [{ id: `${defaultSitemapTargetKey()}_0` }];
   }
 }
 
@@ -211,24 +251,41 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
  * the Store API can't be reached, so a caller that caches the list can tell
  * an outage from a small catalog.
  */
-export async function countSitemaps(): Promise<Array<{ id: number }>> {
+export async function countSitemaps(): Promise<Array<{ id: string }>> {
   const countryLocales = await resolveCountryLocales();
   const catalogs = await resolveLocaleCatalogs(countryLocales);
-  const totalUrls = countryLocales.reduce((total, target) => {
+  return countryLocales.flatMap((target) => {
     const catalog = catalogs.get(catalogKey(target));
-    return total + (catalog ? catalogSize(catalog) : 0);
-  }, 0);
-  const sitemapCount = Math.max(1, Math.ceil(totalUrls / URLS_PER_SITEMAP));
+    return catalog ? targetChunkIds(target, catalog) : [];
+  });
+}
 
-  return Array.from({ length: sitemapCount }, (_, id) => ({ id }));
+/** Every country/locale with its own sitemaps, as `sitemapTargetKey` spells it. */
+export async function listSitemapTargets(): Promise<string[]> {
+  return (await resolveCountryLocales()).map(sitemapTargetKey);
+}
+
+/**
+ * The chunks of one country/locale, counting only its own catalog; `undefined`
+ * for a key no Market serves. Throws when the Store API can't be reached.
+ */
+export async function countTargetSitemaps(
+  targetKey: string,
+): Promise<Array<{ id: string }> | undefined> {
+  const target = (await resolveCountryLocales()).find(
+    (candidate) => sitemapTargetKey(candidate) === targetKey.toLowerCase(),
+  );
+  if (!target) return undefined;
+  const catalog = await buildLocaleCatalog(target);
+  return targetChunkIds(target, catalog);
 }
 
 export default async function sitemap(props: {
   id: Promise<string>;
 }): Promise<MetadataRoute.Sitemap> {
   await connection();
-  const id = Number(await props.id);
-  if (!Number.isSafeInteger(id) || id < 0) return [];
+  const parsed = parseSitemapId(await props.id);
+  if (!parsed) return [];
 
   const baseUrl = resolveBaseUrl();
   if (!baseUrl) return [];
@@ -237,14 +294,17 @@ export default async function sitemap(props: {
   let catalogs: Map<string, LocaleCatalog>;
 
   try {
-    countryLocales = await resolveCountryLocales();
+    countryLocales = (await resolveCountryLocales()).filter(
+      (target) => sitemapTargetKey(target) === parsed.targetKey,
+    );
+    if (countryLocales.length === 0) return [];
     catalogs = await resolveLocaleCatalogs(countryLocales);
   } catch (error) {
     console.error("Sitemap generation failed: API unavailable.", error);
     return [];
   }
 
-  const chunkStart = id * URLS_PER_SITEMAP;
+  const chunkStart = parsed.chunk * URLS_PER_SITEMAP;
   const chunkEnd = chunkStart + URLS_PER_SITEMAP;
   const pageCaches = Object.fromEntries(
     RESOURCE_ORDER.map((resource) => [resource, new Map()]),
@@ -374,7 +434,7 @@ async function loadSegmentEntries(
   );
 }
 
-function resolveBaseUrl(): string | undefined {
+export function resolveBaseUrl(): string | undefined {
   const candidate = (getStoreUrl() || "").replace(/\/$/, "");
 
   try {
