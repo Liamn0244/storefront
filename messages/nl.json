@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Aanvullende informatie",
     "decreaseQuantity": "Aantal verlagen",
     "increaseQuantity": "Aantal verhogen",
     "quantity": "Aantal",
@@ -287,6 +288,7 @@
     "enterShippingAddressForMethods": "Voer je verzendadres in om de beschikbare verzendmethoden te zien.",
     "chooseDeliveryMethod": "Kies een verzendmethode en plaats je bestelling daarna opnieuw.",
     "finishShippingAddress": "Vul je nieuwe verzendadres volledig in en plaats je bestelling daarna opnieuw.",
+    "enterEmail": "Vul je e-mailadres in en plaats je bestelling daarna opnieuw.",
     "shipmentOf": "Zending {current} van {total}",
     "shipsFrom": "Verzonden vanaf {location}",
     "phone": "Telefoon: {phone}",
@@ -324,6 +326,12 @@
     "tryAgain": "Opnieuw proberen",
     "optionalField": "{label} (optioneel)",
     "selectOption": "Selecteer…",
+    "chooseDate": "{label}: kies een datum",
+    "previousMonth": "Vorige maand",
+    "nextMonth": "Volgende maand",
+    "timeFor": "{label}: tijd",
+    "invalidDate": "Voer een geldige datum in.",
+    "invalidDateTime": "Voer een geldige datum en tijd in.",
     "failedToProceed": "Kon niet doorgaan naar de volgende stap",
     "generalError": "Er is een fout opgetreden. Probeer het opnieuw.",
     "failedToSelectRate": "Verzendtarief kon niet worden geselecteerd",

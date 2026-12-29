@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 import {
   type AddressFormData,
   addressToFormData,
-  formDataToAddress,
+  formDataToCartAddress,
   updateAddressField,
 } from "@/lib/utils/address";
 import { getCardLabel } from "@/lib/utils/credit-card";
@@ -693,7 +693,7 @@ export function PaymentSection({
       onUpdateBillingAddress(
         useShippingForBilling
           ? { use_shipping: true }
-          : { billing_address: formDataToAddress(billAddress) },
+          : { billing_address: formDataToCartAddress(billAddress) },
       ),
     [useShippingForBilling, billAddress, onUpdateBillingAddress],
   );
@@ -1001,7 +1001,12 @@ export function PaymentSection({
                   returnUrl,
                 });
               } else {
-                payment = gatewayHandleRef.current?.confirmPayment(returnUrl);
+                payment = gatewayHandleRef.current?.confirmPayment(returnUrl, {
+                  // Billing that follows shipping is the shipping address.
+                  address:
+                    updatedCart.billing_address ?? updatedCart.shipping_address,
+                  email: updatedCart.email,
+                });
               }
               if (!payment) {
                 const msg = t("failedToInitPayment");
@@ -1157,6 +1162,7 @@ export function PaymentSection({
       <section className="scroll-mt-8 space-y-5">
         <CheckoutSectionHeader title={t("paymentMethod")} />
         {totalNotice && <PaymentAlert>{totalNotice}</PaymentAlert>}
+        <CheckoutErrors errors={errors} />
         <CheckoutNotice>
           <p>{t("noPaymentRequired")}</p>
         </CheckoutNotice>
@@ -1170,6 +1176,7 @@ export function PaymentSection({
     return (
       <section className="scroll-mt-8 space-y-5">
         <CheckoutSectionHeader title={t("paymentMethod")} />
+        <CheckoutErrors errors={errors} />
         <CheckoutNotice>
           <p>{t("noPaymentMethods")}</p>
         </CheckoutNotice>

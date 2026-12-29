@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Zusätzliche Informationen",
     "decreaseQuantity": "Menge verringern",
     "increaseQuantity": "Menge erhöhen",
     "quantity": "Menge",
@@ -287,6 +288,7 @@
     "enterShippingAddressForMethods": "Geben Sie Ihre Lieferadresse ein, um verfügbare Versandmethoden anzuzeigen.",
     "chooseDeliveryMethod": "Wählen Sie eine Versandmethode und geben Sie Ihre Bestellung dann erneut auf.",
     "finishShippingAddress": "Vervollständigen Sie Ihre neue Lieferadresse und geben Sie Ihre Bestellung dann erneut auf.",
+    "enterEmail": "Geben Sie Ihre E-Mail-Adresse ein und geben Sie Ihre Bestellung dann erneut auf.",
     "shipmentOf": "Sendung {current} von {total}",
     "shipsFrom": "Versand von {location}",
     "phone": "Telefon: {phone}",
@@ -324,6 +326,12 @@
     "tryAgain": "Erneut versuchen",
     "optionalField": "{label} (optional)",
     "selectOption": "Bitte auswählen…",
+    "chooseDate": "{label}: Datum auswählen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "timeFor": "{label}: Uhrzeit",
+    "invalidDate": "Geben Sie ein gültiges Datum ein.",
+    "invalidDateTime": "Geben Sie ein gültiges Datum und eine gültige Uhrzeit ein.",
     "failedToProceed": "Weiter zum nächsten Schritt fehlgeschlagen",
     "generalError": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
     "failedToSelectRate": "Versandrate konnte nicht ausgewählt werden",

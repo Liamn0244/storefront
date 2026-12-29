@@ -1,5 +1,6 @@
 {
   "common": {
+    "additionalInformation": "Información adicional",
     "decreaseQuantity": "Disminuir cantidad",
     "increaseQuantity": "Aumentar cantidad",
     "quantity": "Cantidad",
@@ -287,6 +288,7 @@
     "enterShippingAddressForMethods": "Ingresa tu direccion de envio para ver los metodos de envio disponibles.",
     "chooseDeliveryMethod": "Elige un metodo de envio y vuelve a realizar tu pedido.",
     "finishShippingAddress": "Completa tu nueva direccion de envio y vuelve a realizar tu pedido.",
+    "enterEmail": "Introduce tu correo electronico y vuelve a realizar tu pedido.",
     "shipmentOf": "Envio {current} de {total}",
     "shipsFrom": "Se envia desde {location}",
     "phone": "Telefono: {phone}",
@@ -324,6 +326,12 @@
     "tryAgain": "Reintentar",
     "optionalField": "{label} (opcional)",
     "selectOption": "Selecciona…",
+    "chooseDate": "{label}: elegir una fecha",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "timeFor": "{label}: hora",
+    "invalidDate": "Introduce una fecha válida.",
+    "invalidDateTime": "Introduce una fecha y una hora válidas.",
     "failedToProceed": "Error al continuar al siguiente paso",
     "generalError": "Ocurrio un error. Por favor, intenta de nuevo.",
     "failedToSelectRate": "Error al seleccionar la tarifa de envio",

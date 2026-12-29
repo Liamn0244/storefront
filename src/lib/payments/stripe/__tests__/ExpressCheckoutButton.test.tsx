@@ -158,6 +158,8 @@ async function openSheetAndChooseExpress() {
   return addressEvent;
 }
 
+const onAddressWrite = vi.fn();
+
 describe("ExpressCheckoutButton", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -184,8 +186,19 @@ describe("ExpressCheckoutButton", () => {
         cart={cartWith([], "0.00")}
         basePath="/us/en"
         onComplete={vi.fn()}
+        onAddressWrite={onAddressWrite}
       />,
     );
+  });
+
+  it("says it wrote an address to the cart, even when the cart refused it", async () => {
+    expect(onAddressWrite).not.toHaveBeenCalled();
+    flow.expressCheckoutResolveShipping.mockResolvedValue({ success: false });
+    await act(() =>
+      elementProps.onShippingAddressChange({ address, reject: vi.fn() }),
+    );
+
+    expect(onAddressWrite).toHaveBeenCalledOnce();
   });
 
   it("offers the cart's selected delivery first, so the sheet opens on the total the cart holds", async () => {
@@ -339,6 +352,38 @@ describe("ExpressCheckoutButton", () => {
     });
     expect(flow.expressCheckoutCreateSession).not.toHaveBeenCalled();
     expect(screen.getByText("totalChanged")).toBeTruthy();
+  });
+
+  it("charges nothing when the address brings a requirement the sheet cannot meet", async () => {
+    await openSheetAndChooseExpress();
+    const requirement = (field: string, message: string) => ({
+      step: "address",
+      field,
+      code: `${field}_required`,
+      message,
+    });
+    flow.expressCheckoutSelectRates.mockResolvedValueOnce({
+      success: true,
+      cart: {
+        ...cartWith(rebuilt.fulfillments, "15.00"),
+        requirements: [
+          // The payment is what the sheet is about to make.
+          requirement("payment", "Add a payment method"),
+          requirement("checkout.vat_number", "VAT number is required"),
+        ],
+      },
+    });
+
+    const event = confirmEvent({ id: "Express", amount: 1500 });
+    await act(() => elementProps.onConfirm(event));
+
+    expect(event.paymentFailed).toHaveBeenCalledWith({
+      reason: "fail",
+      message: "VAT number is required",
+    });
+    expect(screen.getByText("VAT number is required")).toBeVisible();
+    expect(flow.expressCheckoutCreateSession).not.toHaveBeenCalled();
+    expect(stripe.confirmPayment).not.toHaveBeenCalled();
   });
 
   it("charges nothing when the address moves the cart to another Stripe account", async () => {
