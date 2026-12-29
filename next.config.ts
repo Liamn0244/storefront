@@ -1,6 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import type { RemotePattern } from "next/dist/shared/lib/image-config";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import createNextIntlPlugin from "next-intl/plugin";
 import { MARKDOWN_REWRITES } from "./src/lib/markdown/rewrites";
 
@@ -78,6 +79,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Crawlers otherwise get streamed metadata, which puts product, category
+  // and collection canonicals and hreflang links in <body>. Google ignores a
+  // rel="canonical" outside <head>, so every bot and spider (Googlebot,
+  // bingbot, Baiduspider, …) waits for blocking metadata. Next.js keeps only
+  // the pattern's source: the metadata check adds the `i` flag, but the PPR
+  // shell bypass matches case-sensitively, hence `[Bb]` and `[Ss]`.
+  htmlLimitedBots: new RegExp(
+    `${HTML_LIMITED_BOT_UA_RE.source}|[Bb]ot|[Ss]pider`,
+  ),
   cacheComponents: true,
   // Links prefetch one App Shell per route instead of every visible URL. A
   // link that should load its own content before the click asks for it with
