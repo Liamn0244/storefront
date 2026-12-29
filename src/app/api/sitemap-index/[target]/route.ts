@@ -60,7 +60,9 @@ export async function GET(
     }
     chunkIds = await cachedTargetChunkIds(targetKey);
   } catch (error) {
-    console.error(`Sitemap index failed for ${targetKey}.`, error);
+    // The key may not have been checked yet; keep request input out of the log.
+    const loggedKey = targetKey.replace(/[^a-z0-9_-]/g, "?").slice(0, 32);
+    console.error(`Sitemap index failed for ${loggedKey}.`, error);
     return new Response("Service Unavailable", {
       status: 503,
       headers: { "Retry-After": "300" },
