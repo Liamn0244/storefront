@@ -72,8 +72,7 @@ vi.mock("@/lib/data/sitemap", () => ({
     page: number,
     limit: number,
     options: { country: string; locale: string },
-  ) =>
-    (await api.productsList({ page, limit, expand: ["media"] }, options)).data,
+  ) => (await api.productsList({ page, limit }, options)).data,
   getSitemapCategoryPage: async (
     _marketId: string,
     page: number,

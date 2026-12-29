@@ -508,13 +508,20 @@ function productEntry(product: SitemapProduct): SitemapEntry {
       : {}),
     changeFrequency: "weekly",
     priority: 0.6,
-    ...(product.media && product.media.length > 0
-      ? {
-          images: product.media
-            .map((image) => image.original_url || image.large_url)
-            .filter((url: string | null): url is string => url != null),
-        }
-      : {}),
+    // Image entries are left out on purpose. Google already finds product
+    // images in the page's <img> tags and its Product JSON-LD, Shopping takes
+    // them from the Merchant Center feed, and with one sitemap per country and
+    // language the same image URLs would repeat in every market. Listing them
+    // also needs `expand: ["media"]`, which makes every product page fetched
+    // from the Store API several times heavier. To restore them, uncomment
+    // this block and the `expand` in getSitemapProductPage.
+    // ...(product.media && product.media.length > 0
+    //   ? {
+    //       images: product.media
+    //         .map((image) => image.original_url || image.large_url)
+    //         .filter((url: string | null): url is string => url != null),
+    //     }
+    //   : {}),
   };
 }
 

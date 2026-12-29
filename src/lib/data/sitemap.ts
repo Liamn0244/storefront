@@ -20,6 +20,7 @@ interface LocaleOptions {
 }
 
 export type SitemapProduct = Product & {
+  // Unused while sitemap images are off; kept so they can be restored.
   media?: Media[];
   updated_at?: string;
 };
@@ -103,10 +104,10 @@ export async function getSitemapProductPage(
   "use cache: remote";
   cacheLife("tenMinutes");
   cacheTag("sitemap", "products", `sitemap-market:${marketId}`);
-  const response = await getClient().products.list(
-    { page, limit, expand: ["media"] },
-    options,
-  );
+  // No `expand: ["media"]`: the sitemap no longer lists product images (see
+  // productEntry in src/app/sitemap.ts), and leaving media out keeps each
+  // page of products small. Restore it as { page, limit, expand: ["media"] }.
+  const response = await getClient().products.list({ page, limit }, options);
   return response.data as SitemapProduct[];
 }
 
