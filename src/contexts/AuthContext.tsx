@@ -39,16 +39,9 @@ interface AuthContextType {
     email: string,
     password: string,
   ) => Promise<{ success: boolean; error?: string }>;
-  register: (params: {
-    email: string;
-    password: string;
-    password_confirmation: string;
-    first_name?: string;
-    last_name?: string;
-    phone?: string;
-    metadata?: Record<string, unknown>;
-    terms_of_service?: boolean;
-  }) => Promise<{ success: boolean; error?: string }>;
+  register: (
+    ...args: Parameters<typeof registerAction>
+  ) => ReturnType<typeof registerAction>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
@@ -145,17 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Register
   const register = useCallback(
-    async (params: {
-      email: string;
-      password: string;
-      password_confirmation: string;
-      first_name?: string;
-      last_name?: string;
-      phone?: string;
-      metadata?: Record<string, unknown>;
-      terms_of_service?: boolean;
-    }) => {
-      const result = await whileUsingCart(() => registerAction(params));
+    async (...args: Parameters<typeof registerAction>) => {
+      const result = await whileUsingCart(() => registerAction(...args));
       if (result.success && result.user) {
         setUser(toUser(result.user));
         track({ type: "customer_identified", email: result.user.email });

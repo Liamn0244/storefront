@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockClient = {
+  request: vi.fn(),
+  customFieldDefinitions: { list: vi.fn() },
   auth: {
     login: vi.fn(),
     logout: vi.fn(),
   },
   customers: {
     create: vi.fn(),
+  },
+  companyInvitations: {
+    accept: vi.fn(),
   },
   customer: {
     get: vi.fn(),
@@ -19,6 +24,7 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
+  getLocaleOptions: async () => ({ locale: "en", country: "US" }),
   getBuyerIpOptions: async () => ({ buyerIp: "203.0.113.7" }),
   withAuthRefresh: vi.fn(
     async (fn: (options: { token: string }) => Promise<unknown>) => {
@@ -52,13 +58,21 @@ vi.mock("@spree/sdk", () => ({
   SpreeError: class SpreeError extends Error {
     code: string;
     status: number;
+    details?: Record<string, unknown[]>;
     constructor(
-      response: { error: { code: string; message: string } },
+      response: {
+        error: {
+          code: string;
+          message: string;
+          details?: Record<string, unknown[]>;
+        };
+      },
       status: number,
     ) {
       super(response.error.message);
       this.code = response.error.code;
       this.status = status;
+      this.details = response.error.details;
     }
   },
 }));
@@ -67,14 +81,18 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+import { SpreeError } from "@spree/sdk";
 import {
   getCustomer,
+  getProfileFields,
+  getRegistrationFields,
   login,
   logout,
   register,
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
+import { setAccessToken, setRefreshToken } from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -312,7 +330,7 @@ describe("customer server actions", () => {
           first_name: "Test",
           last_name: "User",
         },
-        { buyerIp: "203.0.113.7" },
+        { buyerIp: "203.0.113.7", locale: "en" },
       );
       expect(result).toEqual({ success: true, user: mockUser });
     });
@@ -333,8 +351,168 @@ describe("customer server actions", () => {
 
       expect(mockClient.customers.create).toHaveBeenCalledWith(
         expect.objectContaining({ terms_of_service: true }),
-        { buyerIp: "203.0.113.7" },
+        { buyerIp: "203.0.113.7", locale: "en" },
       );
+    });
+  });
+
+  describe("register through a company invitation", () => {
+    const params = {
+      email: "test@example.com",
+      password: "pass",
+      password_confirmation: "pass",
+      terms_of_service: true,
+    };
+
+    it("creates the account and joins in one request, and signs in", async () => {
+      mockClient.companyInvitations.accept.mockResolvedValue({
+        id: "cmem_1",
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+      });
+
+      expect(await register(params, "a/b")).toEqual({
+        success: true,
+        user: mockUser,
+      });
+      // The account gets the email the invitation names.
+      const { email: _email, ...sent } = params;
+      expect(mockClient.companyInvitations.accept).toHaveBeenCalledWith(
+        "a%2Fb",
+        sent,
+        { buyerIp: "203.0.113.7", locale: "en" },
+      );
+      expect(mockClient.customers.create).not.toHaveBeenCalled();
+      expect(setAccessToken).toHaveBeenCalledWith("jwt");
+      expect(setRefreshToken).toHaveBeenCalledWith("rt");
+    });
+
+    it("signs nobody in when the invitation is refused", async () => {
+      mockClient.companyInvitations.accept.mockRejectedValue(
+        new Error("This invitation has expired"),
+      );
+
+      expect(await register(params, "t")).toMatchObject({
+        success: false,
+        error: "This invitation has expired",
+      });
+      expect(setAccessToken).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("customer fields", () => {
+    const nickname = {
+      id: "cfdef_1",
+      full_key: "profile.nickname",
+      label: "Nickname",
+      field_type: "short_text",
+      validations: { required: true },
+    };
+
+    it("lists the fields of every page that a form can show", async () => {
+      mockClient.customFieldDefinitions.list
+        .mockResolvedValueOnce({ data: [nickname], meta: { pages: 2 } })
+        .mockResolvedValueOnce({
+          data: [{ ...nickname, id: "cfdef_2", field_type: "json" }],
+          meta: { pages: 2 },
+        });
+
+      expect(await getRegistrationFields()).toEqual({
+        definitions: [nickname],
+        values: {},
+        failed: false,
+      });
+      expect(mockClient.customFieldDefinitions.list).toHaveBeenLastCalledWith(
+        { resource_type_eq: "customer", limit: 100, page: 2 },
+        { locale: "en", country: "US" },
+      );
+    });
+
+    it("reads the saved values for the profile", async () => {
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [nickname],
+        meta: { pages: 1 },
+      });
+      mockClient.request.mockResolvedValue({
+        id: "cus_1",
+        custom_fields: [
+          { key: "profile.nickname", value: "Jo" },
+          { key: "profile.staff_note", value: "x" },
+        ],
+      });
+
+      expect(await getProfileFields()).toEqual({
+        definitions: [nickname],
+        values: { "profile.nickname": "Jo" },
+        customerId: "cus_1",
+        failed: false,
+      });
+      expect(mockClient.request).toHaveBeenCalledWith("GET", "/customers/me", {
+        token: "jwt-token",
+        params: { expand: "custom_fields" },
+      });
+    });
+
+    it("does not read the customer for a store that asks for nothing", async () => {
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [],
+        meta: { pages: 1 },
+      });
+
+      expect((await getProfileFields()).definitions).toEqual([]);
+      expect(mockClient.request).not.toHaveBeenCalled();
+    });
+
+    it("says so when the fields or their values cannot be read", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const failed = { definitions: [], values: {}, failed: true };
+      mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+        new Error("down"),
+      );
+      expect(await getRegistrationFields()).toEqual(failed);
+
+      mockClient.customFieldDefinitions.list.mockResolvedValue({
+        data: [nickname],
+        meta: { pages: 1 },
+      });
+      mockClient.request.mockRejectedValue(new Error("down"));
+      expect(await getProfileFields()).toEqual(failed);
+      log.mockRestore();
+    });
+
+    it("names each refused field of a registration and an update", async () => {
+      const refusal = new SpreeError(
+        {
+          error: {
+            code: "validation_error",
+            message: "Nickname can't be blank",
+            details: { "custom_fields.profile.nickname": ["can't be blank"] },
+          },
+        } as ConstructorParameters<typeof SpreeError>[0],
+        422,
+      );
+      const expected = {
+        success: false,
+        error: "Nickname can't be blank",
+        fieldErrors: { "profile.nickname": ["can't be blank"] },
+        fieldsChanged: false,
+      };
+      mockClient.customers.create.mockRejectedValue(refusal);
+      mockClient.customer.update.mockRejectedValue(refusal);
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toEqual(expected);
+      expect(
+        await updateCustomer({
+          custom_fields: [{ key: "profile.nickname", value: "" }],
+        }),
+      ).toEqual({ ...expected, passwordRefused: false });
     });
   });
 
@@ -371,7 +549,7 @@ describe("customer server actions", () => {
 
       expect(mockClient.customer.update).toHaveBeenCalledWith(
         { first_name: "Updated" },
-        { token: "jwt-token" },
+        { token: "jwt-token", locale: "en" },
       );
       expect(result).toEqual({ success: true, customer: mockUser });
     });
@@ -386,7 +564,7 @@ describe("customer server actions", () => {
 
       expect(mockClient.customer.update).toHaveBeenCalledWith(
         { email: "new@example.com", current_password: "secret" },
-        { token: "jwt-token" },
+        { token: "jwt-token", locale: "en" },
       );
       expect(result).toEqual({ success: true, customer: mockUser });
     });
@@ -399,12 +577,23 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Email taken",
+        passwordRefused: false,
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
 
     it("surfaces invalid current password error", async () => {
       mockClient.customer.update.mockRejectedValue(
-        new Error("Current password is invalid or missing"),
+        new SpreeError(
+          {
+            error: {
+              code: "current_password_invalid",
+              message: "Aktuelles Passwort ist ungültig oder fehlt",
+            },
+          },
+          422,
+        ),
       );
 
       const result = await updateCustomer({
@@ -414,7 +603,10 @@ describe("customer server actions", () => {
 
       expect(result).toEqual({
         success: false,
-        error: "Current password is invalid or missing",
+        error: "Aktuelles Passwort ist ungültig oder fehlt",
+        passwordRefused: true,
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
 
@@ -426,6 +618,9 @@ describe("customer server actions", () => {
       expect(result).toEqual({
         success: false,
         error: "Update failed",
+        passwordRefused: false,
+        fieldErrors: {},
+        fieldsChanged: false,
       });
     });
   });
