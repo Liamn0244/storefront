@@ -17,6 +17,7 @@ vi.mock("@/lib/spree", () => ({
   withAuthRefresh: (fn: (options: unknown) => unknown) => fn({}),
 }));
 
+vi.mock("../company-access", () => ({ noteBlockedCompanies: vi.fn() }));
 vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
 
 const COMPANY_SITE = {
@@ -63,7 +64,13 @@ describe("getCartAddresses", () => {
   });
 });
 
-const COMPANY = { id: "comp_hq", name: "Acme Logistics" };
+const COMPANY = {
+  id: "comp_hq",
+  name: "Acme Logistics",
+  status: "active",
+  ancestors: [],
+  permissions: ["write_company_carts"],
+};
 const CART = { id: "cart_1", company_id: null } as never;
 
 describe("adoptSoleStandingCompany", () => {
@@ -99,7 +106,7 @@ describe("adoptSoleStandingCompany", () => {
     mockClient.account.companies.mockResolvedValue({
       data: [
         { company: COMPANY },
-        { company: { id: "comp_other", name: "B" } },
+        { company: { ...COMPANY, id: "comp_other" } },
       ],
     });
 

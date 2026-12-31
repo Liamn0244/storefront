@@ -7,7 +7,11 @@ import {
 } from "@/i18n/normalize";
 import { REQUEST_PATHNAME_HEADER, REQUEST_SEARCH_HEADER } from "@/i18n/routing";
 import { type RouteCountry, toRouteCountry } from "@/lib/codes";
-import { COMPANY_INVITATION_PATH } from "@/lib/companies";
+import {
+  BUSINESS_REGISTRATION_PATH,
+  COMPANY_INVITATION_PATH,
+  EMAIL_CONFIRMATION_PATH,
+} from "@/lib/companies";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
 
 const COUNTRY_COOKIE = "spree_country";
@@ -37,19 +41,28 @@ export interface SpreeMiddlewareConfig {
 const PUBLIC_ACCOUNT_PATHS = new Set([
   "/account",
   "/account/register",
+  BUSINESS_REGISTRATION_PATH,
   "/account/forgot-password",
   "/account/reset-password",
   "/account/data-requests/confirm",
   COMPANY_INVITATION_PATH,
+  EMAIL_CONFIRMATION_PATH,
 ]);
+
+/**
+ * Whether a page (its path after `/{country}/{locale}`) serves people without
+ * a session: signing in, signing up and the pages Spree's emails lead to.
+ */
+export function isPublicAccountPath(localizedPath: string): boolean {
+  return PUBLIC_ACCOUNT_PATHS.has(localizedPath.replace(/\/+$/, "") || "/");
+}
 
 function isProtectedAccountPath(pathname: string, localizedPrefix: string) {
   const localizedPath = pathname.slice(localizedPrefix.length);
-  const normalizedPath = localizedPath.replace(/\/+$/, "") || "/";
 
   return (
-    normalizedPath.startsWith("/account/") &&
-    !PUBLIC_ACCOUNT_PATHS.has(normalizedPath)
+    localizedPath.replace(/\/+$/, "").startsWith("/account/") &&
+    !isPublicAccountPath(localizedPath)
   );
 }
 

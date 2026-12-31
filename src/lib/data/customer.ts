@@ -3,15 +3,19 @@
 import {
   type AcceptCompanyInvitationParams,
   type AuthTokens,
+  type Company,
   type Customer,
   type RequestOptions,
   SpreeError,
 } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import {
+  type CompanyDetails,
+  EMAIL_CONFIRMATION_REQUIRED,
+} from "@/lib/companies";
 import type { CustomFieldEntry, ShopperFields } from "@/lib/custom-fields";
 import {
-  cacheTagSuffix,
   clearAccessToken,
   clearAllCartCookies,
   clearAuthCookies,
@@ -26,17 +30,20 @@ import {
   getLocaleOptions,
   getRefreshToken,
   isAuthError,
-  SURFACES,
+  renewSession,
   setAccessToken,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
+import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
 import {
+  areFieldsKeptFromGuest,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
   savedFieldValues,
 } from "./shopper-fields";
+import { applyStorefrontAccessChange } from "./storefront-access";
 
 /**
  * Fetch the current customer with automatic token refresh. Throws on any
@@ -47,12 +54,14 @@ async function fetchCustomer(): Promise<Customer> {
 }
 
 /**
- * Post-auth bootstrap: store tokens, associate guest cart, invalidate caches.
+ * Post-auth bootstrap: store tokens, note the companies that can't trade,
+ * associate the guest cart, invalidate caches.
  * Shared by login, register, and resetPassword.
  */
 async function finalizeAuth(token: string, refreshToken: string) {
   await setAccessToken(token);
   await setRefreshToken(refreshToken);
+  await noteBlockedCompanies({ ...(await getBuyerIpOptions()), token });
 
   // Associate guest cart if one exists
   const cartToken = await getCartToken();
@@ -96,8 +105,10 @@ export async function getCustomer(): Promise<Customer | null> {
 /**
  * Reconcile the customer session on the client: refresh an expired JWT when
  * possible, then return the current customer. `refreshed` is true when a
- * transparent token refresh occurred, signalling the client to re-render
- * server components so their data reflects the renewed session. `stale` is true
+ * transparent token refresh occurred, or the store approved a company of the
+ * customer's meanwhile, or the store changed who it shows its catalog or
+ * prices to, signalling the client to re-render server components so
+ * their data reflects the renewed session. `stale` is true
  * when the customer fetch failed transiently — the caller should keep its
  * current session rather than treat it as logged out.
  */
@@ -106,19 +117,25 @@ export async function syncSession(): Promise<{
   refreshed: boolean;
   stale?: boolean;
 }> {
-  const state = await ensureFreshSession();
+  const [state, accessChanged] = await Promise.all([
+    ensureFreshSession(),
+    applyStorefrontAccessChange(),
+  ]);
   if (state === "anonymous" || state === "expired") {
-    return { customer: null, refreshed: false };
+    return { customer: null, refreshed: accessChanged };
   }
   if (state === "stale") {
     // The expired JWT couldn't be refreshed due to a transient failure — keep
     // the current client session rather than logging out on a blip.
-    return { customer: null, refreshed: false, stale: true };
+    return { customer: null, refreshed: accessChanged, stale: true };
   }
+
+  const approved = await renewAfterApproval();
+  const refreshed = state === "refreshed" || approved || accessChanged;
 
   try {
     const customer = await fetchCustomer();
-    return { customer, refreshed: state === "refreshed" };
+    return { customer, refreshed };
   } catch (error) {
     if (isAuthError(error)) {
       await clearAuthCookies();
@@ -126,7 +143,7 @@ export async function syncSession(): Promise<{
     }
     // Transient failure — preserve the session. Still surface a rotation that
     // did occur so the client re-renders server components under the new token.
-    return { customer: null, refreshed: state === "refreshed", stale: true };
+    return { customer: null, refreshed, stale: true };
   }
 }
 
@@ -146,6 +163,8 @@ export async function login(
     last_name?: string | null;
   };
   error?: string;
+  /** The password was right, but the store wants the email confirmed first. */
+  confirmEmail?: boolean;
 }> {
   try {
     const result = await getClient().auth.login(
@@ -159,6 +178,8 @@ export async function login(
       success: false,
       error:
         error instanceof Error ? error.message : "Invalid email or password",
+      ...(error instanceof SpreeError &&
+        error.code === EMAIL_CONFIRMATION_REQUIRED && { confirmEmail: true }),
     };
   }
 }
@@ -193,6 +214,13 @@ async function registerInvitee(
  * With the token of a company invitation the customer also joins the company,
  * and Spree does both or neither. The account gets the email the invitation
  * names, whatever `email` says.
+ *
+ * A store can require a confirmed email. Spree then creates the account and
+ * emails a link, but gives no session: `confirmEmail` is true, there is no
+ * `user`, and nobody is signed in. The guest cart waits for them to sign in.
+ *
+ * With `company` the customer registers it too, and Spree creates both or
+ * neither, whether or not it gives a session.
  */
 export async function register(
   params: {
@@ -202,8 +230,6 @@ export async function register(
     first_name?: string;
     last_name?: string;
     phone?: string;
-    /** Arbitrary key-value data stored on the customer (e.g. wholesale company). */
-    metadata?: Record<string, unknown>;
     /**
      * True when the customer ticked the Terms of Service box. Spree records it
      * as a terms_of_service consent (source: registration) on the new customer.
@@ -213,6 +239,7 @@ export async function register(
     custom_fields?: CustomFieldEntry[];
   },
   invitationToken?: string,
+  company?: CompanyDetails,
 ): Promise<
   {
     success: boolean;
@@ -223,22 +250,61 @@ export async function register(
       last_name?: string | null;
     };
     error?: string;
+    /** The account exists, but has to confirm its email before signing in. */
+    confirmEmail?: boolean;
+    /** The company registered with the account. */
+    company?: Company;
+    /** The refusal is about the email, such as one that has an account. */
+    emailRefused?: boolean;
+    /** What the store refused of the company's fields. */
+    companyErrors?: CustomFieldErrors;
   } & Partial<CustomFieldErrors>
 > {
   try {
     // The shopper's language, so what the store refuses comes back translated.
     const { locale } = await getLocaleOptions();
     const options = { ...(await getBuyerIpOptions()), locale };
-    const { token, refresh_token, user } = invitationToken
-      ? await registerInvitee(invitationToken, params, options)
-      : await getClient().customers.create(params, options);
-    await finalizeAuth(token, refresh_token);
-    return { success: true, user };
+    if (invitationToken) {
+      const { token, refresh_token, user } = await registerInvitee(
+        invitationToken,
+        params,
+        options,
+      );
+      await finalizeAuth(token, refresh_token);
+      return { success: true, user };
+    }
+
+    const registration = await getClient().customers.create(
+      {
+        ...params,
+        ...(company && {
+          company: { name: company.name, custom_fields: company.customFields },
+        }),
+      },
+      options,
+    );
+    const registered = registration.company && {
+      company: registration.company,
+    };
+    if (registration.token === null) {
+      return { success: true, confirmEmail: true, ...registered };
+    }
+    await finalizeAuth(registration.token, registration.refresh_token);
+    return { success: true, user: registration.user, ...registered };
   } catch (error) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "Registration failed",
+      ...(error instanceof SpreeError &&
+        error.details?.email && { emailRefused: true }),
       ...customFieldErrors(error, params.custom_fields ?? []),
+      ...(company && {
+        companyErrors: customFieldErrors(
+          error,
+          company.customFields,
+          "company.",
+        ),
+      }),
     };
   }
 }
@@ -261,18 +327,12 @@ export async function logout(): Promise<void> {
 
   await clearAccessToken();
   await clearRefreshToken();
-  // Clear every surface's cart — the wholesale cart lives in its own cookie
-  // pair and cache tag, so a DTC-only clear would leave it behind for the
-  // next session.
   await clearAllCartCookies();
   updateTag("customer");
-  // Invalidate both the cart and the checkout (address/delivery) caches for
-  // every surface — checkout state is tagged separately, so a cart-only clear
+  // Checkout state (address, delivery) is tagged separately: a cart-only clear
   // would leave the previous buyer's checkout data cached after logout.
-  for (const surface of SURFACES) {
-    updateTag(`cart${cacheTagSuffix(surface)}`);
-    updateTag(`checkout${cacheTagSuffix(surface)}`);
-  }
+  updateTag("cart");
+  updateTag("checkout");
   updateTag("addresses");
   updateTag("credit-cards");
 }
@@ -329,6 +389,9 @@ export async function getRegistrationFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
+    if (await areFieldsKeptFromGuest(error)) {
+      return { definitions: [], values: {}, failed: false };
+    }
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }
@@ -375,7 +438,12 @@ export async function updateCustomer(data: {
   /** Only the customer fields to change; a blank value clears one. */
   custom_fields?: CustomFieldEntry[];
 }): Promise<
-  | { success: true; customer: Customer }
+  | {
+      success: true;
+      customer: Customer;
+      /** The new address has to be confirmed before their company can trade. */
+      confirmEmail: boolean;
+    }
   | ({
       success: false;
       error: string;
@@ -390,7 +458,14 @@ export async function updateCustomer(data: {
       getClient().customer.update(data, { ...options, locale }),
     );
     updateTag("customer");
-    return { success: true, customer };
+    // Another address is not confirmed yet, which can stop a company they
+    // registered. Spree takes one only with the password.
+    let confirmEmail = false;
+    if (data.current_password && !customer.email_confirmed) {
+      await renewSession();
+      confirmEmail = await noteBlockedCompanies();
+    }
+    return { success: true, customer, confirmEmail };
   } catch (error) {
     if (isAuthError(error)) {
       await clearAuthCookies();

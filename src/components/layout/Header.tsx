@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { CartButton } from "@/components/layout/CartButton";
+import { CatalogOnly } from "@/components/layout/CatalogOnly";
 import {
   DesktopMegaMenu,
   type DesktopMenuLink,
@@ -17,7 +18,7 @@ import { WishlistLink } from "@/components/layout/WishlistLink";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { User } from "@/components/ui/icons";
 import { getStore } from "@/lib/data/store";
-import { isMarketplaceEnabled, isWholesaleEnabled } from "@/lib/spree";
+import { isMarketplaceEnabled } from "@/lib/spree";
 import { cn } from "@/lib/utils";
 
 const LazyMobileMenu = dynamic(
@@ -71,15 +72,6 @@ export async function HeaderDesktopNavigation({
     ...(isMarketplaceEnabled()
       ? [{ key: "sellers", href: `${basePath}/sellers`, label: t("sellers") }]
       : []),
-    ...(isWholesaleEnabled()
-      ? [
-          {
-            key: "wholesale",
-            href: `${basePath}/wholesale`,
-            label: t("wholesale"),
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -107,7 +99,6 @@ export function HeaderMobileMenu({
       rootCategories={toNavCategories(rootCategories)}
       collections={collections}
       basePath={basePath}
-      wholesaleEnabled={isWholesaleEnabled()}
       marketplaceEnabled={isMarketplaceEnabled()}
     />
   );
@@ -179,14 +170,19 @@ export async function Header({
             <StoreLogo name={store.name} logoUrl={store.logo_url} />
           </Link>
           <div className="hidden h-full min-w-0 flex-1 xl:block">
-            {desktopNavigation}
+            <CatalogOnly>{desktopNavigation}</CatalogOnly>
           </div>
           <div className="ml-auto flex items-center gap-6">
-            <SearchToggle basePath={basePath} suggestions={searchSuggestions} />
-            <WishlistLink
-              href={`${basePath}/account/wishlist`}
-              className="hidden xl:inline-flex"
-            />
+            <CatalogOnly>
+              <SearchToggle
+                basePath={basePath}
+                suggestions={searchSuggestions}
+              />
+              <WishlistLink
+                href={`${basePath}/account/wishlist`}
+                className="hidden xl:inline-flex"
+              />
+            </CatalogOnly>
             <Link
               href={`${basePath}/account`}
               aria-label={t("account")}
@@ -194,9 +190,11 @@ export async function Header({
             >
               <User aria-hidden="true" className="size-6" />
             </Link>
-            <CartButton />
+            <CatalogOnly>
+              <CartButton />
+            </CatalogOnly>
             <div className="flex items-center xl:hidden">
-              {mobileNavigation}
+              <CatalogOnly>{mobileNavigation}</CatalogOnly>
             </div>
           </div>
         </div>

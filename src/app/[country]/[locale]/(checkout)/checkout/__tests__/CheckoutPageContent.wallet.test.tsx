@@ -32,6 +32,9 @@ vi.mock("@/lib/utils/express-checkout", () => ({
   canOfferExpressCheckout: () => true,
 }));
 
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ companyRegistration: true, supportEmail: null }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { email: "shopper@example.com" }, loading: false }),
 }));
@@ -84,6 +87,10 @@ vi.mock("@/components/checkout/PaymentSection", () => ({
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn(),
+  setCartCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),
   getCartAddresses: vi.fn(),
@@ -139,6 +146,7 @@ function renderCheckout(shown: Cart) {
         countries: [],
         isAuthenticated: false,
         selectableAddresses: [],
+        buyingChoices: null,
         orderFields: { definitions: [], values: {}, failed: false },
       }}
     />,

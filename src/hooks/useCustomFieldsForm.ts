@@ -8,6 +8,7 @@ import {
 import {
   type CustomFieldEntry,
   type CustomFieldValue,
+  isFilled,
   type ShopperFields,
   toApiValue,
   valueSignature,
@@ -144,6 +145,13 @@ export function useCustomFieldsForm(
     ),
   ];
 
+  const focusField = (key: string): void => {
+    const index = fields.definitions.findIndex((d) => d.full_key === key);
+    containerRef.current?.children[index]
+      ?.querySelector<HTMLElement>("input, select, textarea, [role=checkbox]")
+      ?.focus();
+  };
+
   return {
     fields,
     values: { ...fields.values, ...offeredEdits(fields, edits) },
@@ -188,6 +196,32 @@ export function useCustomFieldsForm(
       );
       containerRef.current?.children[first]?.querySelector("input")?.focus();
       return null;
+    },
+    /**
+     * Whether every required field has an answer; those without one say so and
+     * the first takes the focus. The browser checks most of them itself, but
+     * not a group of checkboxes. An unticked box is an answer.
+     */
+    requireAnswers: (): boolean => {
+      const answers = {
+        ...fields.values,
+        ...offeredEdits(fields, editsRef.current),
+      };
+      const missing = fields.definitions.filter(
+        ({ field_type, full_key, validations }) =>
+          validations.required &&
+          field_type !== "boolean" &&
+          !isFilled(answers[full_key]),
+      );
+      if (missing.length === 0) return true;
+
+      setErrors(
+        Object.fromEntries(
+          missing.map(({ full_key }) => [full_key, [t("required")]]),
+        ),
+      );
+      focusField(missing[0].full_key);
+      return false;
     },
     /**
      * The browser refuses to send a form with an unusable date before

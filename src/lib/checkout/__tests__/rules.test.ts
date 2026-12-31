@@ -5,13 +5,17 @@ import {
   billingFollowsShipping,
   canPlaceOrder,
   cartItemsFingerprint,
+  companyObstacle,
   deliveryChanged,
   hasPayableTotal,
   isCheckoutComplete,
   isDigitalOnly,
+  lineItemProblems,
   missingRequirements,
+  refusalCode,
   requirementMessages,
   requirementsForStep,
+  shipsToOtherCompany,
   walletCanMeetRequirements,
 } from "../rules";
 
@@ -473,5 +477,157 @@ describe("deliveryChanged", () => {
     expect(
       requirementMessages(fresh, { definitions: [], failed: true }).bySection,
     ).toEqual({ "order-fields": ["Gift message is required"] });
+  });
+});
+
+describe("shipsToOtherCompany", () => {
+  const cart = (
+    company_id: string | null,
+    owner: { id: string; type: string } | null,
+  ) =>
+    ({
+      company_id,
+      shipping_address: { id: "addr_1", owner },
+    }) as Pick<Cart, "company_id" | "shipping_address">;
+  const bakery = { id: "comp_bakery", type: "company" };
+
+  it("finds an address left from the company before", () => {
+    expect(shipsToOtherCompany(cart("comp_cafe", bakery), [])).toBe(true);
+    expect(shipsToOtherCompany(cart(null, bakery), [])).toBe(true);
+  });
+
+  it("keeps the company's own, a parent's and the shopper's addresses", () => {
+    expect(shipsToOtherCompany(cart("comp_bakery", bakery), [])).toBe(false);
+    expect(
+      shipsToOtherCompany(cart("comp_north", bakery), [{ id: "addr_1" }]),
+    ).toBe(false);
+    expect(
+      shipsToOtherCompany(
+        cart("comp_cafe", { id: "cust_1", type: "customer" }),
+        [],
+      ),
+    ).toBe(false);
+    expect(shipsToOtherCompany(cart("comp_cafe", null), [])).toBe(false);
+    expect(
+      shipsToOtherCompany(
+        { company_id: "comp_cafe", shipping_address: null },
+        [],
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("companyObstacle", () => {
+  const open = { companyRegistration: true };
+
+  it("reads a missing company from the prices the cart hides", () => {
+    const obstacle = (pricing_access: Cart["pricing_access"]) =>
+      companyObstacle({ pricing_access }, open);
+    expect(obstacle("company_required")).toBe("register");
+    expect(obstacle("approval_pending")).toBe("approval");
+    expect(obstacle("email_confirmation_required")).toBe("confirm_email");
+    expect(obstacle(null)).toBeNull();
+    // Signing in is another matter, and so is a plugin's own reason.
+    expect(obstacle("login_required")).toBeNull();
+    expect(obstacle("credit_check")).toBeNull();
+  });
+
+  it("asks an undecided buyer to choose before anything is refused", () => {
+    const cart = { pricing_access: null };
+    expect(companyObstacle(cart, { ...open, undecided: true })).toBe(
+      "selection",
+    );
+    expect(companyObstacle(cart, { ...open, undecided: false })).toBeNull();
+  });
+
+  it("offers no registration where the store takes none", () => {
+    expect(
+      companyObstacle(
+        { pricing_access: "company_required" },
+        { companyRegistration: false },
+      ),
+    ).toBe("company_only");
+  });
+
+  it("reads the rest from what Spree refused", () => {
+    const refusedWith = (refusal: string) =>
+      companyObstacle({ pricing_access: null }, { ...open, refusal });
+    expect(refusedWith("company_selection_required")).toBe("selection");
+    expect(refusedWith("company_activation_required")).toBe("register");
+    expect(refusedWith("email_confirmation_required")).toBe("confirm_email");
+    expect(refusedWith("out_of_stock")).toBeNull();
+  });
+
+  it("explains a refusal whose reason for hiding prices it does not know", () => {
+    expect(
+      companyObstacle(
+        { pricing_access: "credit_check" },
+        { ...open, refusal: "company_activation_required" },
+      ),
+    ).toBe("register");
+  });
+});
+
+describe("lineItemProblems", () => {
+  const line = (code: string, line_item_id = "li_1") =>
+    ({
+      step: "cart",
+      field: "line_items",
+      code,
+      line_item_id,
+      message: code,
+    }) as Requirement;
+  const cart = {
+    requirements: [
+      line("not_orderable"),
+      line("quantity_rule_violated"),
+      line("not_orderable", "li_2"),
+      line("some_other_rule"),
+      address,
+    ],
+  };
+
+  it("says what holds back this line", () => {
+    expect(lineItemProblems(cart, "li_1", { ruleShown: false })).toEqual([
+      "not_orderable",
+      "quantity_rule_violated",
+    ]);
+    expect(lineItemProblems(cart, "li_3", { ruleShown: false })).toEqual([]);
+  });
+
+  it("leaves the quantity to a stepper that explains its rule", () => {
+    expect(lineItemProblems(cart, "li_1", { ruleShown: true })).toEqual([
+      "not_orderable",
+    ]);
+  });
+});
+
+describe("refusalCode", () => {
+  it("finds the company among what a refused order misses", () => {
+    const refused = (...codes: string[]) => ({
+      code: "cart_cannot_complete",
+      details: {
+        code: "validation_failed",
+        errors: codes.map((code) => ({ code, step: "address" })),
+      },
+    });
+    expect(refusalCode(refused("company_selection_required"))).toBe(
+      "company_selection_required",
+    );
+    expect(
+      refusalCode(refused("email_required", "email_confirmation_required")),
+    ).toBe("email_confirmation_required");
+    expect(refusalCode(refused("email_required"))).toBe("cart_cannot_complete");
+  });
+
+  it("takes a refused payment's own code", () => {
+    expect(refusalCode({ code: "company_activation_required" })).toBe(
+      "company_activation_required",
+    );
+    // A broken rule lists its fields, not a list of requirements.
+    expect(
+      refusalCode({ code: "validation_error", details: { email: ["taken"] } }),
+    ).toBe("validation_error");
+    expect(refusalCode(new Error("offline"))).toBeNull();
   });
 });

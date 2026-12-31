@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
 import { AuthShellSkeleton } from "@/components/account/AccountSkeletons";
 import {
@@ -19,27 +19,42 @@ import {
   AuthShell,
   AuthSubmitButton,
 } from "@/components/account/AuthShell";
+import { ConfirmBeforeSignIn } from "@/components/account/ConfirmBeforeSignIn";
 import { PasswordField } from "@/components/account/PasswordField";
-import { WhenCompanyMember } from "@/components/account/WhenCompanyMember";
+import { WhenCompanyEntry } from "@/components/account/WhenCompanyEntry";
+import { BusinessPrompt } from "@/components/company/BusinessPrompt";
 import {
   Building2,
   ChevronRight,
   CreditCard,
+  ListPlus,
   Mail,
   MapPin,
   ShoppingBag,
   User,
 } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStore } from "@/contexts/StoreContext";
+import {
+  BUSINESS_REGISTRATION_PATH,
+  COMPANY_REGISTRATION_PATH,
+} from "@/lib/companies";
+import type { CompanyEntry } from "@/lib/data/companies";
+import { QUICK_ORDER_PATH } from "@/lib/quick-order";
 import { resolveAccountRedirect } from "@/lib/utils/account-redirect";
 import { extractBasePath } from "@/lib/utils/path";
 
 interface AccountPageContentProps {
-  /** Whether the customer belongs to a company, still being asked. */
-  companyMember: Promise<boolean>;
+  /** What to show about companies, still being asked. */
+  companyEntry: Promise<CompanyEntry>;
+  /** The store shows its catalog to signed-in customers only. */
+  signInRequired?: boolean;
 }
 
-export function AccountPageContent({ companyMember }: AccountPageContentProps) {
+export function AccountPageContent({
+  companyEntry,
+  signInRequired = false,
+}: AccountPageContentProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -47,7 +62,14 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
   const t = useTranslations("account");
   const tc = useTranslations("common");
   const tco = useTranslations("company");
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { companyRegistration } = useStore();
+  const tq = useTranslations("quickOrder");
+  const {
+    login,
+    refreshUser,
+    isAuthenticated,
+    loading: authLoading,
+  } = useAuth();
 
   // Get redirect URL from query params (e.g., from checkout)
   const redirectUrl = resolveAccountRedirect(
@@ -55,14 +77,59 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
     basePath,
   );
 
+  // The page a visitor came from stays in the document, hidden, and may hold a
+  // form with the same fields.
+  const id = useId();
+
+  // Someone sent here on their way to registering a company can do it together
+  // with the account.
+  const signUpHref =
+    companyRegistration &&
+    redirectUrl === `${basePath}${COMPANY_REGISTRATION_PATH}`
+      ? `${basePath}${BUSINESS_REGISTRATION_PATH}`
+      : `${basePath}/account/register${redirectUrl ? `?redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+
+  // Someone sent here with a session after all, such as one whose token
+  // expired while they browsed, goes on to the page they wanted. The session is
+  // renewed first, or that page would send them back; when it can't be, they
+  // stay here. Once: should that page still send them back, they stay too.
+  const signedInHere = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || !redirectUrl || signedInHere.current) return;
+    signedInHere.current = true;
+    let state: "renewing" | "sent" | "left" = "renewing";
+    void refreshUser().then((isSignedIn) => {
+      if (state === "left" || !isSignedIn) return;
+      state = "sent";
+      router.replace(redirectUrl);
+    });
+    return () => {
+      if (state === "sent") return;
+      state = "left";
+      signedInHere.current = false;
+    };
+  }, [isAuthenticated, redirectUrl, refreshUser, router]);
+
+  // Next.js keeps this page's state while another page shows, and runs this
+  // cleanup when it hides it. The next visit starts over.
+  useEffect(
+    () => () => {
+      signedInHere.current = false;
+    },
+    [],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    signedInHere.current = true;
     setError(null);
+    setUnconfirmed(null);
     setLoading(true);
 
     const result = await login(email, password);
@@ -72,7 +139,12 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
         router.push(redirectUrl);
       }
     } else {
-      setError(result.error || t("invalidCredentials"));
+      signedInHere.current = false;
+      if (result.confirmEmail) {
+        setUnconfirmed(email);
+      } else {
+        setError(result.error || t("invalidCredentials"));
+      }
     }
     setLoading(false);
   };
@@ -87,29 +159,27 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
     return (
       <AuthShell
         title={t("signIn")}
+        description={signInRequired ? t("signInRequired") : undefined}
         supportingContent={
-          <p>
-            {t("dontHaveAccount")}{" "}
-            <Link
-              href={
-                redirectUrl
-                  ? `${basePath}/account/register?redirect=${encodeURIComponent(redirectUrl)}`
-                  : `${basePath}/account/register`
-              }
-              className={accountInlineLinkClassName}
-            >
-              {t("signUp")}
-            </Link>
-          </p>
+          <div className="space-y-2">
+            <p>
+              {t("dontHaveAccount")}{" "}
+              <Link href={signUpHref} className={accountInlineLinkClassName}>
+                {t("signUp")}
+              </Link>
+            </p>
+            {companyRegistration && <BusinessPrompt basePath={basePath} />}
+          </div>
         }
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           {error && <AuthMessage tone="error">{error}</AuthMessage>}
+          {unconfirmed && <ConfirmBeforeSignIn email={unconfirmed} />}
 
           <AccountField
             type="email"
             spellCheck={false}
-            id="email"
+            id={`${id}-email`}
             name="email"
             autoComplete="email"
             inputMode="email"
@@ -126,7 +196,7 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
 
           <div className="space-y-2">
             <PasswordField
-              id="password"
+              id={`${id}-password`}
               name="current-password"
               autoComplete="current-password"
               value={password}
@@ -183,7 +253,7 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
 
   // Show account dashboard if authenticated
   return (
-    <AccountShell companyMember={companyMember}>
+    <AccountShell companyEntry={companyEntry}>
       <div className="space-y-6">
         <AccountSurface>
           <AccountSectionHeader as="h1" title={t("accountOverview")} />
@@ -198,14 +268,30 @@ export function AccountPageContent({ companyMember }: AccountPageContentProps) {
             />
           ))}
           <Suspense fallback={null}>
-            <WhenCompanyMember companyMember={companyMember}>
+            <WhenCompanyEntry companyEntry={companyEntry} is="member">
               <SectionCard
                 href={`${basePath}/account/company`}
                 title={tco("title")}
                 description={tco("description")}
                 icon={Building2}
               />
-            </WhenCompanyMember>
+            </WhenCompanyEntry>
+            <WhenCompanyEntry companyEntry={companyEntry} is="buyer">
+              <SectionCard
+                href={`${basePath}${QUICK_ORDER_PATH}`}
+                title={tq("title")}
+                description={tq("description")}
+                icon={ListPlus}
+              />
+            </WhenCompanyEntry>
+            <WhenCompanyEntry companyEntry={companyEntry} is="register">
+              <SectionCard
+                href={`${basePath}${COMPANY_REGISTRATION_PATH}`}
+                title={tco("register.promptTitle")}
+                description={tco("register.promptDescription")}
+                icon={Building2}
+              />
+            </WhenCompanyEntry>
           </Suspense>
         </div>
       </div>

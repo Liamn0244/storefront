@@ -23,6 +23,10 @@ interface StoreContextValue {
   storeName: string;
   /** The store's uploaded logo, if any. */
   storeLogoUrl?: string | null;
+  /** Whether customers can register a company in this store. */
+  companyRegistration: boolean;
+  /** Where shoppers can write to the store, if it gives an address. */
+  supportEmail: string | null;
   country: RouteCountry;
   locale: LocaleCode;
   currency: CurrencyCode;
@@ -42,6 +46,10 @@ interface StoreProviderProps {
   storeName: string;
   /** The store's logo from the Store API, if one is uploaded. */
   storeLogoUrl?: string | null;
+  /** Whether customers can register a company in this store. */
+  companyRegistration?: boolean;
+  /** The store's support email, if it gives one. */
+  supportEmail?: string | null;
   policies?: Policy[];
 }
 
@@ -91,6 +99,8 @@ export function StoreProvider({
   initialMarkets,
   storeName,
   storeLogoUrl = null,
+  companyRegistration = false,
+  supportEmail = null,
   policies = [],
 }: StoreProviderProps) {
   const countries = useMemo(
@@ -117,6 +127,8 @@ export function StoreProvider({
     () => ({
       storeName,
       storeLogoUrl,
+      companyRegistration,
+      supportEmail,
       country,
       locale,
       currency,
@@ -124,7 +136,17 @@ export function StoreProvider({
       loading: false,
       policies,
     }),
-    [storeName, storeLogoUrl, country, locale, currency, countries, policies],
+    [
+      storeName,
+      storeLogoUrl,
+      companyRegistration,
+      supportEmail,
+      country,
+      locale,
+      currency,
+      countries,
+      policies,
+    ],
   );
 
   return (

@@ -14,17 +14,31 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { removedItemMessages } from "@/lib/checkout";
+import { setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart as addToCartAction,
   lookUpCart,
   removeCartItem as removeCartItemAction,
   updateCartItem as updateCartItemAction,
 } from "@/lib/data/cart";
-import type { Surface } from "@/lib/spree/surface";
-import { whileUsingCart } from "@/lib/utils/cart-lock";
+import {
+  addItemsToCart,
+  type CartItemInput,
+  type RefusedCartItem,
+} from "@/lib/data/cart-items";
+import type { QuantityRules } from "@/lib/data/quantity-rules";
+import { whileSettingQuantities, whileUsingCart } from "@/lib/utils/cart-lock";
 
 interface CartContextType {
   cart: Cart | null;
+  /**
+   * Whether `cart` is what Spree holds. While false, `cart` is null because it
+   * has not been read yet or the read failed, not because there is none.
+   */
+  cartKnown: boolean;
+  /** How many of each variant in the cart may be ordered, by variant id. */
+  quantityRules: QuantityRules;
   loading: boolean;
   updating: boolean;
   itemCount: number;
@@ -40,8 +54,21 @@ interface CartContextType {
     quantity?: number,
     recipient?: GiftCardRecipientParams,
   ) => Promise<boolean>;
-  updateItem: (lineItemId: string, quantity: number) => Promise<void>;
+  /**
+   * Adds many items to the cart at once. Resolves the items that
+   * were refused, or null when nothing could be sent, which has already shown
+   * its error. The drawer opens only when every item was added: it would
+   * cover what the page says about the others.
+   */
+  addItems: (items: CartItemInput[]) => Promise<RefusedCartItem[] | null>;
+  /** Resolves whether the line has the quantity now; a refusal has been shown. */
+  updateItem: (lineItemId: string, quantity: number) => Promise<boolean>;
   removeItem: (lineItemId: string) => Promise<void>;
+  /**
+   * Makes the cart a purchase for a company, or with null for the customer
+   * themselves. Resolves whether it is; a failure has already shown its error.
+   */
+  buyFor: (companyId: string | null) => Promise<boolean>;
   /**
    * Resolves the cart this browser holds now, which another tab may have
    * changed. When it could not be read, the cart shown stays.
@@ -50,26 +77,30 @@ interface CartContextType {
 }
 
 type CartLookup =
-  | { success: true; cart: Cart | null }
+  | { success: true; cart: Cart | null; quantityRules: QuantityRules }
   | { success: false; error: string };
+
+/**
+ * Why Spree left a line as it was. A quantity it can't accept is no error: the
+ * cart comes back unchanged, with a warning about the item that was sent.
+ */
+function refusedChange(cart: Cart | null | undefined): string | undefined {
+  return cart?.warnings?.find((warning) => warning.item_index === 0)?.message;
+}
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({
-  children,
-  surface = "dtc",
-}: {
-  children: ReactNode;
-  /** Which surface's cart this provider manages. Defaults to the DTC cart. */
-  surface?: Surface;
-}) {
+export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart | null>(null);
+  const [cartKnown, setCartKnown] = useState(false);
+  const [quantityRules, setQuantityRules] = useState<QuantityRules>({});
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("cart");
+  const tb = useTranslations("buyingFor");
 
   const openCart = useCallback(() => setIsOpen(true), []);
   // The drawer is what confirms an added item, and its code may arrive late or
@@ -87,30 +118,38 @@ export function CartProvider({
   }, [t]);
 
   const refreshCart = useCallback(async () => {
-    const lookup = await whileUsingCart(() => lookUpCart(surface)).catch(
+    const lookup = await whileUsingCart(() => lookUpCart()).catch(
       (): CartLookup => ({ success: false, error: "" }),
     );
-    if (lookup.success) setCart(lookup.cart);
+    if (lookup.success) {
+      setCart(lookup.cart);
+      setCartKnown(true);
+      setQuantityRules(lookup.quantityRules);
+    }
     setLoading(false);
     return lookup;
-  }, [surface]);
+  }, []);
 
   const mutateCart = useCallback(
     async (
       action: () => Promise<{
         success: boolean;
         cart?: Cart | null;
+        quantityRules?: QuantityRules;
         error?: string;
       }>,
       fallbackMessage: string,
-      onSuccess?: () => void,
+      onSuccess?: (cart: Cart | null | undefined) => void,
+      inLock = whileUsingCart,
     ) => {
       setUpdating(true);
       try {
-        const result = await whileUsingCart(action);
+        const result = await inLock(action);
         if (result.success) {
           setCart(result.cart ?? null);
-          onSuccess?.();
+          setCartKnown(true);
+          setQuantityRules(result.quantityRules ?? {});
+          onSuccess?.(result.cart);
           router.refresh();
           return true;
         }
@@ -131,36 +170,95 @@ export function CartProvider({
       variantId: string,
       quantity = 1,
       recipient?: GiftCardRecipientParams,
-    ) =>
-      mutateCart(
-        () => addToCartAction(variantId, quantity, surface, recipient),
+    ) => {
+      const added = await mutateCart(
+        () => addToCartAction(variantId, quantity, recipient),
         t("failedToAddItem"),
         () => {
           hasUnshownItemRef.current = true;
           setIsOpen(true);
         },
-      ),
-    [mutateCart, t, surface],
+      );
+      // What can be added depends on what the cart holds, which another tab may
+      // have changed: without a fresh cart, the next try would be refused too.
+      if (!added) void refreshCart();
+      return added;
+    },
+    [mutateCart, refreshCart, t],
+  );
+
+  const addItems = useCallback(
+    async (items: CartItemInput[]) => {
+      let refused: RefusedCartItem[] = [];
+      const sent = await mutateCart(
+        async () => {
+          const result = await addItemsToCart(items);
+          if (result.success) refused = result.refused;
+          return result;
+        },
+        t("failedToAddItem"),
+        () => {
+          if (refused.length > 0) return;
+          hasUnshownItemRef.current = true;
+          setIsOpen(true);
+        },
+        whileSettingQuantities,
+      );
+      // An item may have been added without an answer. The shopper is told to
+      // check the cart, so it has to be the one Spree holds.
+      if (!sent || refused.some(({ reason }) => reason === "failed")) {
+        await refreshCart();
+      }
+      return sent ? refused : null;
+    },
+    [mutateCart, refreshCart, t],
   );
 
   const updateItem = useCallback(
     async (lineItemId: string, quantity: number) => {
-      await mutateCart(
-        () => updateCartItemAction(lineItemId, quantity, surface),
+      let refusal: string | undefined;
+      const answered = await mutateCart(
+        () => updateCartItemAction(lineItemId, quantity),
         t("failedToUpdateItem"),
+        (updated) => {
+          refusal = refusedChange(updated);
+          if (refusal) toast.error(refusal);
+        },
       );
+      return answered && !refusal;
     },
-    [mutateCart, t, surface],
+    [mutateCart, t],
   );
 
   const removeItem = useCallback(
     async (lineItemId: string) => {
       await mutateCart(
-        () => removeCartItemAction(lineItemId, surface),
+        () => removeCartItemAction(lineItemId),
         t("failedToRemoveItem"),
       );
     },
-    [mutateCart, t, surface],
+    [mutateCart, t],
+  );
+
+  const cartId = cart?.id;
+  const buyFor = useCallback(
+    async (companyId: string | null) => {
+      if (!cartId) return false;
+      return mutateCart(
+        async () => {
+          const result = await setCartCompany(cartId, companyId);
+          return !result.success && result.unavailable
+            ? { success: false, error: tb("unavailable") }
+            : result;
+        },
+        tb("failed"),
+        (updated) => {
+          const removed = updated ? removedItemMessages(updated) : [];
+          if (removed.length > 0) toast.error(removed.join(" "));
+        },
+      );
+    },
+    [mutateCart, cartId, tb],
   );
 
   // Re-fetch cart on navigation (e.g., after checkout completes, the stale
@@ -172,6 +270,7 @@ export function CartProvider({
   useEffect(() => {
     if (pathname.includes("/order-placed/")) {
       setCart(null);
+      setCartKnown(false);
       setLoading(false);
       return;
     }
@@ -190,6 +289,8 @@ export function CartProvider({
   const value = useMemo<CartContextType>(
     () => ({
       cart,
+      cartKnown,
+      quantityRules,
       loading,
       updating,
       itemCount,
@@ -198,12 +299,16 @@ export function CartProvider({
       closeCart,
       markCartShown,
       addItem,
+      addItems,
       updateItem,
       removeItem,
+      buyFor,
       refreshCart,
     }),
     [
       cart,
+      cartKnown,
+      quantityRules,
       loading,
       updating,
       itemCount,
@@ -212,8 +317,10 @@ export function CartProvider({
       closeCart,
       markCartShown,
       addItem,
+      addItems,
       updateItem,
       removeItem,
+      buyFor,
       refreshCart,
     ],
   );

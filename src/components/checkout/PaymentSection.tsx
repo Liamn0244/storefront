@@ -83,6 +83,9 @@ interface PaymentSectionProps {
   onPaymentComplete: (result: PaymentCompleteResult) => Promise<boolean>;
   /** Receives the cart re-priced by a payment change, e.g. with a method's fee. */
   onCartChange?: (cart: Cart) => void;
+  /** Receives the code of Spree's refusal to start a payment, or null once
+   * one started. */
+  onPaymentRefused?: (code: string | null) => void;
   processing: boolean;
   setProcessing: (processing: boolean) => void;
   onSessionMethodChange?: (isSessionBased: boolean) => void;
@@ -93,6 +96,10 @@ interface PaymentSectionProps {
   /** False for a digital-only cart, which has no shipping address for
    * billing to follow: the billing address is then always entered here. */
   shippingRequired?: boolean;
+  /** The purchase changed hands while checkout was open. The cart's billing
+   * address is the last buyer's, so billing starts out following shipping, and
+   * the billing form blank. */
+  buyerChanged?: boolean;
   errors?: string[];
 }
 
@@ -163,12 +170,14 @@ export function PaymentSection({
   onUpdateBillingAddress,
   onPaymentComplete,
   onCartChange,
+  onPaymentRefused,
   processing,
   setProcessing,
   onSessionMethodChange,
   onShopperActionChange,
   onUseShippingForBillingChange,
   shippingRequired = true,
+  buyerChanged = false,
   errors,
 }: PaymentSectionProps) {
   const t = useTranslations("checkout");
@@ -249,10 +258,16 @@ export function PaymentSection({
     () => addressToFormData(cart.billing_address),
     [cart.billing_address],
   );
-  const initialUseShipping = billingFollowsShipping(cart);
+  const initialUseShipping = buyerChanged || billingFollowsShipping(cart);
+  // Both of the cart's addresses can be the last buyer's, so after a change the
+  // form starts blank.
+  const billingSeed = (follow: boolean): AddressFormData => {
+    if (buyerChanged) return addressToFormData(null);
+    return follow ? shipAddressData : billAddressData;
+  };
 
   const [billAddress, setBillAddress] = useState<AddressFormData>(
-    initialUseShipping ? shipAddressData : billAddressData,
+    billingSeed(initialUseShipping),
   );
   const [sameAsShippingChosen, setUseShippingForBilling] =
     useState(initialUseShipping);
@@ -268,11 +283,9 @@ export function PaymentSection({
     useState(shippingRequired);
   if (prevShippingRequired !== shippingRequired) {
     setPrevShippingRequired(shippingRequired);
-    const follow = billingFollowsShipping(cart);
+    const follow = buyerChanged || billingFollowsShipping(cart);
     setUseShippingForBilling(follow);
-    setBillAddress(
-      shippingRequired && follow ? shipAddressData : billAddressData,
-    );
+    setBillAddress(billingSeed(shippingRequired && follow));
   }
 
   // The shipping section saves billing along with each address it picks while
@@ -338,6 +351,8 @@ export function PaymentSection({
   // The form waits for its session and for its gateway's code.
   const formLoading = loading || gatewayLoading;
   const gatewayHandleRef = useRef<GatewayFormHandle | null>(null);
+  const onPaymentRefusedRef = useRef(onPaymentRefused);
+  onPaymentRefusedRef.current = onPaymentRefused;
   const initRef = useRef(false);
   // Request ID of a saved-card init still loading cards (pending only while
   // it matches sessionRequestIdRef; any newer session request supersedes it).
@@ -384,6 +399,9 @@ export function PaymentSection({
 
         if (requestId !== sessionRequestIdRef.current) return;
 
+        onPaymentRefusedRef.current?.(
+          result.success ? null : (result.code ?? null),
+        );
         if (result.success) adoptSessionCart(result.cart, cartAtRequest);
         if (result.success && result.session) {
           const extData = result.session.external_data;

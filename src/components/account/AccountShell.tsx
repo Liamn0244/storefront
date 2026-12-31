@@ -7,10 +7,12 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, LogOut } from "@/components/ui/icons";
 import { useAuth } from "@/contexts/AuthContext";
+import type { CompanyEntry } from "@/lib/data/companies";
+import { QUICK_ORDER_PATH } from "@/lib/quick-order";
 import { cn } from "@/lib/utils";
 import { extractBasePath } from "@/lib/utils/path";
 import { AccountPageHeader, accountShellClassName } from "./AccountUi";
-import { WhenCompanyMember } from "./WhenCompanyMember";
+import { WhenCompanyEntry } from "./WhenCompanyEntry";
 
 function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
   href: string;
@@ -29,12 +31,13 @@ function getNavItems(t: ReturnType<typeof useTranslations<"account">>): {
 
 interface AccountShellProps {
   children: React.ReactNode;
-  /** Whether the customer belongs to a company, still being asked. */
-  companyMember: Promise<boolean>;
+  /** What to show about companies, still being asked. */
+  companyEntry: Promise<CompanyEntry>;
 }
 
-export function AccountShell({ children, companyMember }: AccountShellProps) {
+export function AccountShell({ children, companyEntry }: AccountShellProps) {
   const t = useTranslations("account");
+  const tq = useTranslations("quickOrder");
   const pathname = usePathname();
   const router = useRouter();
   const basePath = extractBasePath(pathname);
@@ -82,9 +85,12 @@ export function AccountShell({ children, companyMember }: AccountShellProps) {
               <NavLink key={item.href} {...item} />
             ))}
             <Suspense fallback={null}>
-              <WhenCompanyMember companyMember={companyMember}>
+              <WhenCompanyEntry companyEntry={companyEntry} is="member">
                 <NavLink href="/account/company" label={t("company")} />
-              </WhenCompanyMember>
+              </WhenCompanyEntry>
+              <WhenCompanyEntry companyEntry={companyEntry} is="buyer">
+                <NavLink href={QUICK_ORDER_PATH} label={tq("title")} />
+              </WhenCompanyEntry>
             </Suspense>
           </nav>
         </aside>

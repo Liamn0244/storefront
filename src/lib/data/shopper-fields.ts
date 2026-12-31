@@ -6,11 +6,30 @@ import {
   type ShopperFields,
   toFieldValue,
 } from "@/lib/custom-fields";
+import { isSignInRequired } from "@/lib/data/storefront-access";
+import { getAccessToken, isAuthError, withAuthRefresh } from "@/lib/spree";
 
-/** The custom fields of a resource that shoppers fill in, in the store's order. */
+/**
+ * The custom fields of a resource that shoppers fill in, in the store's order.
+ * Read as the customer where the store requires sign-in, which refuses guests;
+ * a form open for longer than the session lasts renews it.
+ */
 export async function listFillableFields(
   client: Client,
-  resourceType: "order" | "customer",
+  resourceType: "order" | "customer" | "company",
+  options: RequestOptions,
+): Promise<CustomFieldDefinition[]> {
+  if ((await isSignInRequired()) && (await getAccessToken())) {
+    return withAuthRefresh((auth) =>
+      readFillableFields(client, resourceType, { ...options, ...auth }),
+    );
+  }
+  return readFillableFields(client, resourceType, options);
+}
+
+async function readFillableFields(
+  client: Client,
+  resourceType: "order" | "customer" | "company",
   options: RequestOptions,
 ): Promise<CustomFieldDefinition[]> {
   const all: CustomFieldDefinition[] = [];
@@ -27,10 +46,23 @@ export async function listFillableFields(
   return all.filter(isFillableField);
 }
 
+/**
+ * Whether the fields could not be read because the store requires sign-in and
+ * nobody is signed in. Trying again would not help; Spree names a required
+ * field when it refuses what was sent without it.
+ */
+export async function areFieldsKeptFromGuest(error: unknown): Promise<boolean> {
+  return (
+    isAuthError(error) &&
+    !(await getAccessToken()) &&
+    (await isSignInRequired())
+  );
+}
+
 /** What is saved for each field, by `full_key`, as its input holds it. */
 export function savedFieldValues(
   definitions: CustomFieldDefinition[],
-  saved: CustomField[] = [],
+  saved: Pick<CustomField, "key" | "value">[] = [],
 ): ShopperFields["values"] {
   const values: ShopperFields["values"] = {};
   for (const definition of definitions) {
@@ -55,9 +87,14 @@ export interface CustomFieldErrors {
   fieldsChanged: boolean;
 }
 
+/**
+ * @param entries the fields sent.
+ * @param within where the request holds them, such as `company.`.
+ */
 export function customFieldErrors(
   error: unknown,
   entries: CustomFieldEntry[],
+  within = "",
 ): CustomFieldErrors {
   const fieldErrors: Record<string, string[]> = {};
   let fieldsChanged = false;
@@ -65,7 +102,9 @@ export function customFieldErrors(
     return { fieldErrors, fieldsChanged };
   }
 
-  for (const [path, messages] of Object.entries(error.details)) {
+  for (const [fullPath, messages] of Object.entries(error.details)) {
+    if (!fullPath.startsWith(within)) continue;
+    const path = fullPath.slice(within.length);
     let key: string | undefined;
     if (path.startsWith(CUSTOM_FIELD_ERROR_PREFIX)) {
       key = path.slice(CUSTOM_FIELD_ERROR_PREFIX.length);

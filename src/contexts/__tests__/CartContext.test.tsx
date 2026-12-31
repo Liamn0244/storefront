@@ -9,6 +9,9 @@ vi.mock("@/lib/data/cart", () => ({
   removeCartItem: vi.fn(),
 }));
 
+vi.mock("@/lib/data/buying-for", () => ({ setCartCompany: vi.fn() }));
+vi.mock("@/lib/data/cart-items", () => ({ addItemsToCart: vi.fn() }));
+
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -19,12 +22,14 @@ vi.mock("next-intl", () => ({
 
 import { toast } from "sonner";
 import { CartProvider, useCart } from "@/contexts/CartContext";
+import { setCartCompany } from "@/lib/data/buying-for";
 import {
   addToCart,
   lookUpCart,
   removeCartItem,
   updateCartItem,
 } from "@/lib/data/cart";
+import { addItemsToCart } from "@/lib/data/cart-items";
 
 const mockLookUpCart = vi.mocked(lookUpCart);
 const mockAddToCart = vi.mocked(addToCart);
@@ -56,7 +61,11 @@ function wrapper({ children }: { children: ReactNode }) {
 describe("CartContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLookUpCart.mockResolvedValue({ success: true, cart: mockCart });
+    mockLookUpCart.mockResolvedValue({
+      success: true,
+      cart: mockCart,
+      quantityRules: {},
+    });
   });
 
   it("throws when used outside CartProvider", () => {
@@ -99,6 +108,25 @@ describe("CartContext", () => {
     expect(result.current.itemCount).toBe(0);
   });
 
+  it("tells an absent cart from one that could not be read", async () => {
+    mockLookUpCart.mockResolvedValue({ success: false, error: "Outage" });
+    const { result } = renderHook(() => useCart(), { wrapper });
+    expect(result.current.cartKnown).toBe(false);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.cartKnown).toBe(false);
+
+    mockLookUpCart.mockResolvedValue({
+      success: true,
+      cart: null,
+      quantityRules: {},
+    });
+    await act(async () => {
+      await result.current.refreshCart();
+    });
+    expect(result.current.cart).toBeNull();
+    expect(result.current.cartKnown).toBe(true);
+  });
+
   it("keeps the cart shown when a refresh cannot read it", async () => {
     const { result } = renderHook(() => useCart(), { wrapper });
     await waitFor(() => expect(result.current.cart).toBe(mockCart));
@@ -118,6 +146,7 @@ describe("CartContext", () => {
       mockAddToCart.mockResolvedValue({
         success: true as const,
         cart: updatedCart,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -130,12 +159,7 @@ describe("CartContext", () => {
         await result.current.addItem("variant-1", 2);
       });
 
-      expect(mockAddToCart).toHaveBeenCalledWith(
-        "variant-1",
-        2,
-        "dtc",
-        undefined,
-      );
+      expect(mockAddToCart).toHaveBeenCalledWith("variant-1", 2, undefined);
       expect(result.current.cart).toBe(updatedCart);
       expect(result.current.isOpen).toBe(true);
       expect(result.current.updating).toBe(false);
@@ -161,6 +185,24 @@ describe("CartContext", () => {
       expect(mockToastError).toHaveBeenCalledWith("Out of stock");
     });
 
+    it("reads the cart again after a refused add", async () => {
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.cart).toBe(mockCart));
+      const cartFromOtherTab = { id: "cart-1", items: [] } as never;
+      mockLookUpCart.mockResolvedValue({
+        success: true,
+        cart: cartFromOtherTab,
+        quantityRules: {},
+      });
+      mockAddToCart.mockResolvedValue({ success: false, error: "Try 74." });
+
+      await act(async () => {
+        expect(await result.current.addItem("variant-1", 50)).toBe(false);
+      });
+
+      expect(result.current.cart).toBe(cartFromOtherTab);
+    });
+
     it("shows fallback toast when server error message is empty", async () => {
       mockAddToCart.mockResolvedValue({
         success: false as const,
@@ -181,11 +223,67 @@ describe("CartContext", () => {
     });
   });
 
+  describe("addItems", () => {
+    it("lets no other tab change the cart in between", async () => {
+      const request = vi.fn(
+        (_name: string, _options: object, run: () => unknown) => run(),
+      );
+      vi.stubGlobal("navigator", { locks: { request } });
+      try {
+        vi.mocked(addItemsToCart).mockResolvedValue({
+          success: false,
+          error: "Outage",
+        });
+        const { result } = renderHook(() => useCart(), { wrapper });
+        await waitFor(() => expect(result.current.loading).toBe(false));
+        request.mockClear();
+        await act(async () => {
+          await result.current.addItems([]);
+        });
+        expect(request.mock.calls[0][1]).toEqual({ mode: "exclusive" });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it.each([
+      [
+        "an item got no answer",
+        {
+          success: true as const,
+          cart: mockCart,
+          quantityRules: {},
+          refused: [{ variantId: "variant-3", reason: "failed" as const }],
+        },
+      ],
+      ["nothing could be sent", { success: false as const, error: "Outage" }],
+    ])("reads the cart again when %s", async (_name, answer) => {
+      vi.mocked(addItemsToCart).mockResolvedValue(answer);
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      mockLookUpCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
+
+      await act(async () => {
+        await result.current.addItems([
+          { variantId: "variant-3", quantity: 1 },
+        ]);
+      });
+
+      expect(result.current.cart).toBe(updatedCart);
+      expect(result.current.isOpen).toBe(false);
+    });
+  });
+
   describe("updateItem", () => {
     it("updates cart on success", async () => {
       mockUpdateCartItem.mockResolvedValue({
         success: true as const,
         cart: updatedCart,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -195,10 +293,10 @@ describe("CartContext", () => {
       });
 
       await act(async () => {
-        await result.current.updateItem("li-1", 5);
+        expect(await result.current.updateItem("li-1", 5)).toBe(true);
       });
 
-      expect(mockUpdateCartItem).toHaveBeenCalledWith("li-1", 5, "dtc");
+      expect(mockUpdateCartItem).toHaveBeenCalledWith("li-1", 5);
       expect(result.current.cart).toBe(updatedCart);
       expect(result.current.updating).toBe(false);
     });
@@ -214,6 +312,7 @@ describe("CartContext", () => {
       mockRemoveCartItem.mockResolvedValue({
         success: true as const,
         cart: cartAfterRemoval,
+        quantityRules: {},
       });
 
       const { result } = renderHook(() => useCart(), { wrapper });
@@ -226,7 +325,7 @@ describe("CartContext", () => {
         await result.current.removeItem("li-1");
       });
 
-      expect(mockRemoveCartItem).toHaveBeenCalledWith("li-1", "dtc");
+      expect(mockRemoveCartItem).toHaveBeenCalledWith("li-1");
       expect(result.current.cart).toBe(cartAfterRemoval);
       expect(result.current.itemCount).toBe(1);
     });
@@ -254,7 +353,11 @@ describe("CartContext", () => {
     });
 
     it("confirms an added item when the drawer closes before showing it", async () => {
-      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      mockAddToCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
       await act(async () => {
@@ -269,7 +372,11 @@ describe("CartContext", () => {
     });
 
     it("says nothing more once the drawer has shown the added item", async () => {
-      mockAddToCart.mockResolvedValue({ success: true, cart: updatedCart });
+      mockAddToCart.mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: {},
+      });
       const { result } = renderHook(() => useCart(), { wrapper });
       await waitFor(() => expect(result.current.loading).toBe(false));
       await act(async () => {
@@ -280,6 +387,101 @@ describe("CartContext", () => {
       act(() => result.current.closeCart());
 
       expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  it("says why Spree left a quantity as it was", async () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+    await waitFor(() => expect(result.current.cart).toBe(mockCart));
+    mockUpdateCartItem.mockResolvedValue({
+      success: true,
+      cart: {
+        id: "cart-1",
+        items: [],
+        warnings: [
+          { code: "discount_code_removed", message: "Code removed" },
+          {
+            code: "quantity_rule_violated",
+            message: "Shirt cannot be ordered in that quantity. Try 48.",
+            item_index: 0,
+          },
+        ],
+      } as never,
+      quantityRules: { "variant-1": { minimum: 48, multiple: 24 } },
+    });
+
+    await act(async () => {
+      expect(await result.current.updateItem("li-1", 3)).toBe(false);
+    });
+
+    expect(mockToastError).toHaveBeenCalledExactlyOnceWith(
+      "Shirt cannot be ordered in that quantity. Try 48.",
+    );
+    expect(result.current.quantityRules).toEqual({
+      "variant-1": { minimum: 48, multiple: 24 },
+    });
+  });
+
+  describe("buyFor", () => {
+    const loaded = async () => {
+      const { result } = renderHook(() => useCart(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      return result;
+    };
+
+    it("shows the cart as priced for the company", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: true,
+        cart: updatedCart,
+        quantityRules: { "variant-1": { minimum: 48, multiple: 24 } },
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        expect(await result.current.buyFor("comp_1")).toBe(true);
+      });
+
+      expect(setCartCompany).toHaveBeenCalledWith("cart-1", "comp_1");
+      expect(result.current.quantityRules).toEqual({
+        "variant-1": { minimum: 48, multiple: 24 },
+      });
+      expect(result.current.cart).toBe(updatedCart);
+    });
+
+    it("names the items the company has no price for", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: true,
+        cart: {
+          ...(updatedCart as object),
+          warnings: [
+            { code: "line_item_removed", message: "Mug is not available" },
+          ],
+        } as never,
+        quantityRules: {},
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        await result.current.buyFor("comp_1");
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith("Mug is not available");
+    });
+
+    it("keeps the cart and explains a company that is out of reach", async () => {
+      vi.mocked(setCartCompany).mockResolvedValue({
+        success: false,
+        unavailable: true,
+        error: "Company is invalid",
+      });
+      const result = await loaded();
+
+      await act(async () => {
+        expect(await result.current.buyFor("comp_1")).toBe(false);
+      });
+
+      expect(mockToastError).toHaveBeenCalledWith("unavailable");
+      expect(result.current.cart).toBe(mockCart);
     });
   });
 });

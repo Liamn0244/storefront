@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/products/ProductCard";
 import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 import { PRODUCT_GRID_CLASS_NAME } from "@/components/products/ProductGrid";
 import { Loader2 } from "@/components/ui/icons";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface InfiniteProductListProps {
   initialProducts: Product[];
@@ -66,9 +67,9 @@ export function InfiniteProductList({
   listId,
   listName,
   currency,
-  showWishlist,
 }: InfiniteProductListProps) {
   const t = useTranslations("products");
+  const { refreshUser } = useAuth();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [currentPage, setCurrentPage] = useState(initialPage);
   // knownPages = the total page count observed from the most recent fetch.
@@ -103,7 +104,13 @@ export function InfiniteProductList({
 
     startTransition(async () => {
       try {
-        const response = await fetchPage({ ...listParams, page: nextPage });
+        const params = { ...listParams, page: nextPage };
+        // A store that requires sign-in refuses a customer whose session
+        // expired while they browsed. Renew it and ask once more.
+        const response = await fetchPage(params).catch(async () => {
+          await refreshUser();
+          return fetchPage(params);
+        });
         setProducts((prev) => {
           const existing = new Set(prev.map((p) => p.id));
           // Track IDs as they are appended, including duplicates within this page.
@@ -128,7 +135,7 @@ export function InfiniteProductList({
         isLoadingRef.current = false;
       }
     });
-  }, [fetchPage, listParams]);
+  }, [fetchPage, listParams, refreshUser]);
 
   const pageSize = listParams.limit ?? initialProducts.length;
   const remaining =
@@ -140,8 +147,10 @@ export function InfiniteProductList({
     hasMore && !hasError ? Math.max(1, Math.min(pageSize, remaining)) : 0;
 
   // Watches the first placeholder, well before it scrolls into view, so the
-  // page usually lands before the shopper reaches it. Page-scoped keys replace
-  // all placeholders rather than moving visible ones below the new products.
+  // page usually lands before the shopper reaches it. Placeholders are keyed by
+  // page, so each page observes a fresh node and a placeholder still in range
+  // after a load starts the next one. Kept ones would also move down past the
+  // products that arrive, which counts as layout shift.
   const observePlaceholder = (node: HTMLDivElement | null) => {
     if (!node) return;
     const observer = new IntersectionObserver(
@@ -169,12 +178,11 @@ export function InfiniteProductList({
             fetchPriority={index < 3 ? "high" : undefined}
             currency={currency}
             variant="listing"
-            showWishlist={showWishlist}
           />
         ))}
         {Array.from({ length: placeholderCount }, (_, index) => (
           <ProductCardSkeleton
-            key={`placeholder-${currentPage + 1}-${index}`}
+            key={`placeholder-${currentPage}-${index}`}
             ref={index === 0 ? observePlaceholder : undefined}
           />
         ))}

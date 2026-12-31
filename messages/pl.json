@@ -44,7 +44,6 @@
     "openSearch": "Otwórz wyszukiwanie",
     "closeSearch": "Zamknij wyszukiwanie",
     "myAccount": "Moje konto",
-    "wholesale": "Hurt",
     "sellers": "Sprzedawcy",
     "search": "Szukaj",
     "cart": "Koszyk",
@@ -101,7 +100,6 @@
     "poweredBy": "Zasilany przez",
     "resources": "Zasoby",
     "copyright": "© {year} {storeName}. Zasilany przez Spree Commerce.",
-    "wholesale": "Handel i sprzedaż hurtowa",
     "sellers": "Sprzedawcy"
   },
   "home": {
@@ -119,18 +117,7 @@
     "noCategories": "Nie ma jeszcze polecanych kategorii",
     "noCategoriesDescription": "Przeglądaj wszystkie produkty, zanim ten wybór będzie gotowy.",
     "categoriesLoadFailed": "Nie udało się wczytać polecanych kategorii",
-    "categoriesLoadFailedDescription": "Polecane kategorie są teraz niedostępne. Spróbuj ponownie później.",
-    "wholesaleBadge": "Handel i sprzedaż hurtowa",
-    "wholesaleTitle": "Kupujesz dla swojej firmy?",
-    "wholesaleDescription": "Zatwierdzeni nabywcy hurtowi otrzymują ceny hurtowe na cały katalog, szybkie zamówienia zbiorcze według numeru SKU oraz własną historię zamówień. Złóż wniosek raz — sprawdzimy go i aktywujemy Twoje konto.",
-    "wholesaleCtaPrimary": "Przejdź do portalu hurtowego",
-    "wholesaleCtaSecondary": "Złóż wniosek o konto",
-    "wholesaleBenefitPricingTitle": "Ceny handlowe",
-    "wholesaleBenefitPricingDescription": "Twoje wynegocjowane stawki stosowane automatycznie w całym katalogu.",
-    "wholesaleBenefitQuickOrderTitle": "Szybkie zamówienie zbiorcze",
-    "wholesaleBenefitQuickOrderDescription": "Wprowadź numery SKU i ilości, aby w kilka sekund złożyć duże zamówienie.",
-    "wholesaleBenefitOrdersTitle": "Historia zamówień",
-    "wholesaleBenefitOrdersDescription": "Przeglądaj poprzednie zamówienia i zamawiaj ponownie swoje stałe pozycje w kilka kliknięć."
+    "categoriesLoadFailedDescription": "Polecane kategorie są teraz niedostępne. Spróbuj ponownie później."
   },
   "cart": {
     "cart": "Koszyk",
@@ -149,12 +136,40 @@
     "giftCard": "Karta podarunkowa",
     "storeCredit": "Kredyt sklepowy",
     "amountDue": "Do zapłaty",
+    "belowOrderMinimum": "Dodaj produkty za jeszcze {shortfall}, aby osiągnąć minimalną wartość zamówienia: {minimum}.",
     "addedToCart": "Dodano do koszyka",
     "failedToAddItem": "Nie udało się dodać tego produktu do koszyka. Spróbuj ponownie.",
     "failedToUpdateItem": "Nie udało się zaktualizować koszyka. Spróbuj ponownie.",
     "failedToRemoveItem": "Nie udało się usunąć tego produktu z koszyka. Spróbuj ponownie.",
     "loadingCart": "Ładowanie koszyka...",
     "secureCheckout": "Bezpieczna płatność"
+  },
+  "quantityRules": {
+    "minimum": "Minimalne zamówienie: {minimum, number}",
+    "multiple": "Sprzedawane w wielokrotnościach {multiple, number}",
+    "minimumAndMultiple": "Minimalne zamówienie: {minimum, number}, potem co {multiple, number}",
+    "inCart": "Liczba sztuk już w koszyku: {count, number}. One też się liczą.",
+    "corrected": "Nie można zamówić ilości {typed, number}, więc zmieniliśmy ją na {used, number}.",
+    "chooseOne": "Nie można zamówić ilości {quantity, number}. Wybierz {higher, number} lub usuń produkt.",
+    "chooseBetween": "Nie można zamówić ilości {quantity, number}. Wybierz {lower, number} lub {higher, number}."
+  },
+  "priceBreaks": {
+    "title": "Cena według ilości",
+    "from": "{quantity, number}+",
+    "each": "{price} za sztukę",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Z uwzględnieniem sztuk już w koszyku: {count, number}."
+  },
+  "buyingFor": {
+    "title": "Kupujesz dla",
+    "description": "Określa ceny, adresy i warunki tego zamówienia",
+    "myself": "Dla siebie",
+    "choose": "Wybierz firmę",
+    "undecided": "Ten sklep sprzedaje firmom. Wybierz, dla której z Twoich firm jest ten zakup.",
+    "lost": "Nie możesz już kupować dla firmy {company}. Wybierz, dla kogo jest ten zakup.",
+    "unavailable": "Nie możesz już kupować dla tej firmy. Wybierz inną opcję.",
+    "failed": "Nie udało się zmienić, dla kogo jest ten zakup. Spróbuj ponownie.",
+    "changedElsewhere": "W innej karcie zmieniono, dla kogo jest to zamówienie. Sprawdź ceny i adres, zanim je złożysz."
   },
   "products": {
     "allProducts": "Wszystkie produkty",
@@ -352,7 +367,29 @@
     "iAgreeToThe": "Zgadzam się z",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " i ",
-    "deliveryDescription": "Podaj dane do wysyłki, aby zobaczyć dostępne metody."
+    "deliveryDescription": "Podaj dane do wysyłki, aby zobaczyć dostępne metody.",
+    "company": {
+      "register": {
+        "title": "Ten sklep sprzedaje firmom",
+        "description": "Aby złożyć to zamówienie, musisz kupować dla aktywnej firmy. Zarejestruj firmę albo sprawdź jej status, jeśli już ją masz. Koszyk pozostanie bez zmian."
+      },
+      "company_only": {
+        "title": "Ten sklep sprzedaje firmom",
+        "description": "Aby złożyć to zamówienie, musisz kupować dla aktywnej firmy. Skontaktuj się ze sklepem, aby uzyskać dostęp."
+      },
+      "approval": {
+        "title": "Twoja firma czeka na zatwierdzenie",
+        "description": "To zamówienie złożysz, gdy sklep zatwierdzi Twoją firmę. Koszyk pozostanie bez zmian."
+      },
+      "selection": {
+        "title": "To zamówienie musi wskazywać firmę",
+        "description": "Kupujesz dla więcej niż jednej firmy. W sekcji „Kupujesz dla” wybierz, dla której jest to zamówienie. Koszyk pozostanie bez zmian."
+      },
+      "confirm_email": {
+        "title": "Potwierdź swój adres e-mail",
+        "description": "Twoja firma nie może zamawiać, dopóki nie potwierdzisz adresu e-mail. Otwórz link, który wysłaliśmy, albo poproś o nowy. Koszyk pozostanie bez zmian."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (opcjonalnie)",
@@ -364,7 +401,8 @@
     "invalidDate": "Podaj prawidłową datę.",
     "invalidDateTime": "Podaj prawidłową datę i godzinę.",
     "loadFailed": "Nie udało się wczytać niektórych pól tego formularza.",
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "required": "To pole jest wymagane."
   },
   "address": {
     "firstName": "Imię",
@@ -401,6 +439,7 @@
   "account": {
     "myAccount": "Moje konto",
     "signInDescription": "Zaloguj się, aby uzyskać dostęp do konta i historii zamówień.",
+    "signInRequired": "Zaloguj się, aby zobaczyć produkty i ceny tego sklepu.",
     "email": "E-mail",
     "password": "Hasło",
     "signIn": "Zaloguj się",
@@ -782,7 +821,10 @@
       "forbidden": "Twoja rola na to nie pozwala. Mogła się zmienić od otwarcia strony.",
       "not_found": "To już nie istnieje. Ktoś mógł to już zmienić.",
       "invalid": "Nie udało się tego zapisać. Sprawdź wprowadzone dane.",
-      "error": "Coś poszło nie tak. Spróbuj ponownie."
+      "error": "Coś poszło nie tak. Spróbuj ponownie.",
+      "registration_closed": "Ten sklep nie przyjmuje teraz rejestracji firm.",
+      "too_many": "Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.",
+      "email_unconfirmed": "Najpierw potwierdź swój adres e-mail. Potem możesz zapraszać współpracowników."
     },
     "problems": {
       "forbidden": {
@@ -796,6 +838,75 @@
       "error": {
         "title": "Nie udało się wczytać tej firmy",
         "description": "Coś poszło nie tak po naszej stronie. Odśwież stronę za chwilę."
+      }
+    },
+    "cannotBuy": "Twoja rola nie obejmuje kupowania dla tej firmy.",
+    "register": {
+      "promptTitle": "Kupujesz dla firmy?",
+      "promptDescription": "Zarejestruj firmę, aby kupować dla niej i zapraszać współpracowników.",
+      "title": "Zarejestruj firmę",
+      "description": "Na początek opowiedz nam o swojej firmie.",
+      "name": "Nazwa firmy",
+      "submit": "Zarejestruj firmę",
+      "submitting": "Rejestrowanie…",
+      "closedTitle": "Rejestracja firm jest niedostępna",
+      "closedDescription": "W tym sklepie klienci nie mogą zarejestrować firmy. Jeśli kupujesz dla firmy, skontaktuj się ze sklepem.",
+      "backToAccount": "Wróć do konta"
+    },
+    "status": {
+      "contactStore": "Skontaktuj się ze sklepem",
+      "labels": {
+        "pending": "Czeka na zatwierdzenie",
+        "suspended": "Zawieszona",
+        "denied": "Niezatwierdzona",
+        "closed": "Zamknięta"
+      },
+      "pending": {
+        "title": "{company} czeka na zatwierdzenie",
+        "description": "Sklep sprawdza każdą nową firmę, zanim będzie mogła kupować. Do tego czasu nie możesz kupować dla {company}.",
+        "nextTitle": "Co dalej",
+        "next": "Gdy sklep zatwierdzi firmę, osoba, która ją zarejestrowała, dostanie e-mail. Status zawsze możesz sprawdzić na tej stronie.",
+        "meanwhileTitle": "Co możesz zrobić już teraz",
+        "addAddresses": "Dodaj adresy firmy",
+        "inviteColleagues": "Zaproś współpracowników"
+      },
+      "suspended": {
+        "title": "{company} jest zawieszona",
+        "description": "Na razie nikt nie może dla niej kupować. Jej zamówienia, adresy i członkowie nadal tu są. Skontaktuj się ze sklepem, aby poznać powód."
+      },
+      "denied": {
+        "title": "{company} nie została zatwierdzona",
+        "description": "Sklep nie zatwierdził tej firmy, więc nikt nie może dla niej kupować. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem."
+      },
+      "closed": {
+        "title": "{company} jest zamknięta",
+        "description": "Sklep zamknął konto tej firmy, więc nikt nie może dla niej kupować. Wcześniejsze zamówienia nadal tu są. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
+      },
+      "parent": {
+        "title": "Nie możesz teraz kupować dla {company}",
+        "pending": "Należy do firmy {parent}, która czeka na zatwierdzenie przez sklep.",
+        "suspended": "Należy do firmy {parent}, która jest zawieszona. Skontaktuj się ze sklepem, aby poznać powód.",
+        "denied": "Należy do firmy {parent}, której sklep nie zatwierdził. Jeśli uważasz, że to pomyłka, skontaktuj się ze sklepem.",
+        "closed": "Należy do firmy {parent}, której konto sklep zamknął. Skontaktuj się ze sklepem, jeśli znów go potrzebujesz."
+      }
+    },
+    "benefits": {
+      "title": "Gdy Twoja firma będzie gotowa, zyskasz:",
+      "pricing": {
+        "title": "Ceny hurtowe",
+        "description": "Ceny Twojej firmy w całym sklepie."
+      },
+      "quickOrder": {
+        "title": "Szybkie zamówienie",
+        "description": "Dodawaj wiele produktów naraz po SKU."
+      },
+      "team": {
+        "title": "Jedno konto dla zespołu",
+        "description": "Zaproś współpracowników i zdecyduj, co każdy może robić."
+      },
+      "orders": {
+        "title": "Wszystko w jednym miejscu",
+        "description": "Wspólne adresy firmy i wszystkie jej zamówienia razem."
       }
     }
   },
@@ -887,89 +998,6 @@
     "or": "lub",
     "totalChanged": "Dostawa lub suma zmieniła się po wyświetleniu, więc płatność nie została pobrana. Zamknij okno płatności i złóż zamówienie ponownie, aby zobaczyć nową sumę."
   },
-  "wholesale": {
-    "portalTitle": "Portal hurtowy",
-    "portalName": "Portal hurtowy",
-    "badge": "Hurt",
-    "nav": {
-      "catalog": "Katalog",
-      "quickOrder": "Szybkie zamówienie",
-      "cart": "Koszyk",
-      "backToStore": "Wróć do sklepu",
-      "signOut": "Wyloguj się",
-      "signIn": "Zaloguj się"
-    },
-    "signInWall": {
-      "title": "Ceny handlowe dla zatwierdzonych nabywców",
-      "description": "Zaloguj się do swojego konta hurtowego, aby przeglądać cały katalog w wynegocjowanych cenach handlowych i składać zamówienia zbiorcze.",
-      "gatedNotice": "Ten portal jest dostępny wyłącznie dla zatwierdzonych nabywców hurtowych. Ceny i produkty są widoczne po zalogowaniu.",
-      "noAccount": "Nie masz konta hurtowego?",
-      "applyLink": "Złóż wniosek o dostęp",
-      "formTitle": "Zaloguj się",
-      "formDescription": "Użyj adresu e-mail i hasła swojego konta hurtowego.",
-      "submit": "Zaloguj się"
-    },
-    "pending": {
-      "title": "Twój wniosek jest rozpatrywany",
-      "description": "Dziękujemy za złożenie wniosku. Twoje konto zostało utworzone, ale dostęp hurtowy nadal czeka na zatwierdzenie.",
-      "nameLabel": "Imię i nazwisko",
-      "emailLabel": "E-mail",
-      "whatNext": "Nasz zespół sprawdza nowe wnioski hurtowe i po zatwierdzeniu włącza ceny handlowe. Będziesz mógł zalogować się tutaj, gdy tylko Twoje konto zostanie aktywowane.",
-      "support": "Masz pytania? Skontaktuj się z wholesale@example.com"
-    },
-    "plp": {
-      "title": "Katalog hurtowy",
-      "subtitle": "Twoje ceny handlowe są stosowane automatycznie przy realizacji zamówienia.",
-      "empty": "W katalogu hurtowym nie ma jeszcze dostępnych produktów.",
-      "noMatchingProducts": "Żaden produkt nie pasuje do \"{query}\".",
-      "tradePriceNote": "Wszystkie wyświetlane ceny katalogowe to ceny handlowe, obowiązujące przy zamówieniach od {min} szt. na pozycję."
-    },
-    "pdp": {
-      "tradePriceHint": "Cena handlowa obowiązuje przy zamówieniach od {min}"
-    },
-    "cart": {
-      "title": "Koszyk hurtowy",
-      "emptyDescription": "Dodaj produkty z katalogu lub użyj szybkiego zamówienia, aby rozpocząć.",
-      "browseCatalog": "Przeglądaj katalog",
-      "unlockNudge": "Dodaj jeszcze {count}, aby odblokować ceny handlowe",
-      "tradePriceApplied": "Zastosowano cenę handlową"
-    },
-    "quickOrder": {
-      "title": "Szybkie zamówienie",
-      "subtitle": "Wprowadź numery SKU i ilości, aby dodać wiele produktów do koszyka jednocześnie.",
-      "skuHeader": "SKU",
-      "qtyHeader": "Ilość",
-      "actionsHeader": "Akcje",
-      "skuPlaceholder": "Wprowadź SKU",
-      "addRow": "Dodaj wiersz",
-      "removeRow": "Usuń wiersz",
-      "addAll": "Dodaj wszystko do koszyka",
-      "adding": "Dodawanie…",
-      "added": "Dodano {name}",
-      "skuNotFound": "Nie znaleziono produktu dla tego numeru SKU.",
-      "notPurchasable": "Ten artykuł nie jest dostępny do zakupu.",
-      "addFailed": "Nie udało się dodać tego artykułu. Spróbuj ponownie.",
-      "searching": "Wyszukiwanie…",
-      "noResults": "Nie znaleziono produktów"
-    },
-    "apply": {
-      "title": "Złóż wniosek o dostęp hurtowy",
-      "description": "Opowiedz nam o swojej firmie. Sprawdzimy Twój wniosek i po zatwierdzeniu włączymy ceny handlowe.",
-      "companyLabel": "Nazwa firmy",
-      "companyPlaceholder": "Acme Trading Co.",
-      "phoneLabel": "Telefon",
-      "phonePlaceholder": "+1 (555) 000-0000",
-      "submit": "Wyślij wniosek",
-      "alreadyMember": "Masz już konto hurtowe?",
-      "receivedTitle": "Wniosek otrzymany",
-      "receivedDescription": "Dziękujemy za złożenie wniosku. Sprawdzimy Twoje konto i wkrótce zatwierdzimy dostęp hurtowy.",
-      "goToPortal": "Przejdź do portalu"
-    },
-    "hiddenPrice": {
-      "signInForPricing": "Zaloguj się, aby zobaczyć ceny",
-      "signInToOrder": "Zaloguj się, aby zamówić"
-    }
-  },
   "notFound": {
     "title": "Nie znaleziono strony",
     "description": "Strona, której szukasz, nie istnieje lub nie jest już dostępna.",
@@ -1054,5 +1082,124 @@
     "retry": "Spróbuj ponownie",
     "genericError": "Coś poszło nie tak. Spróbuj ponownie.",
     "backToStore": "Wróć do sklepu"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Zaloguj się, aby zobaczyć ceny",
+      "description": "Ten sklep pokazuje ceny zalogowanym klientom.",
+      "action": "Zaloguj się"
+    },
+    "register": {
+      "label": "Ceny dla zarejestrowanych firm",
+      "description": "Ten sklep pokazuje ceny klientom, którzy kupują dla aktywnej firmy. Zarejestruj firmę albo sprawdź jej status, jeśli już ją masz.",
+      "action": "Przejdź do swojej firmy"
+    },
+    "company_only": {
+      "label": "Ceny dla klientów biznesowych",
+      "description": "Ten sklep pokazuje ceny klientom, którzy kupują dla aktywnej firmy. Skontaktuj się ze sklepem, aby uzyskać dostęp."
+    },
+    "approval": {
+      "label": "Ceny po zatwierdzeniu",
+      "description": "Twoja firma czeka na zatwierdzenie przez sklep. Potem zobaczysz ceny i będzie można zamawiać.",
+      "action": "Zobacz status firmy"
+    },
+    "other": {
+      "label": "Cena niewidoczna",
+      "description": "Sklep nie pokazuje Ci tej ceny. Skontaktuj się ze sklepem, aby dowiedzieć się więcej."
+    },
+    "confirm_email": {
+      "label": "Potwierdź e-mail",
+      "description": "Otwórz link z naszej wiadomości, aby potwierdzić adres, albo poproś o nowy. Ceny zobaczysz, gdy to zrobisz, a firma zostanie zatwierdzona."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Ładowanie…",
+    "title": "Potwierdź swój adres e-mail",
+    "description": "Naciśnij przycisk, aby potwierdzić, że to Twój adres. Jeśli nie rejestrujesz się w tym sklepie, zamknij tę stronę, a nic się nie stanie.",
+    "confirm": "Potwierdź e-mail",
+    "confirming": "Potwierdzanie…",
+    "confirmedTitle": "Twój adres e-mail jest potwierdzony",
+    "confirmedDescription": "Jeśli rejestrujesz firmę, na jej stronie zobaczysz, czy może już kupować, czy nadal czeka na zatwierdzenie przez sklep.",
+    "confirmedSignedOutDescription": "Możesz teraz zalogować się na swoje konto.",
+    "signIn": "Zaloguj się",
+    "invalidTitle": "Ten link już nie działa",
+    "invalidDescription": "Mógł zostać już użyty, mieć ponad 24 godziny albo dotyczyć adresu, który został zmieniony. Możesz poprosić o nowy.",
+    "requestTitle": "Potwierdź swój adres e-mail",
+    "requestDescription": "Otwórz link z wiadomości, którą wysłaliśmy. Jeśli nie możesz jej znaleźć, poproś o nowy.",
+    "email": "E-mail",
+    "send": "Wyślij mi link",
+    "resend": "Wyślij link ponownie",
+    "sending": "Wysyłanie…",
+    "requested": "Jeśli adres {email} wymaga jeszcze potwierdzenia, nowy link jest w drodze. Działa przez 24 godziny.",
+    "tooMany": "Zbyt wiele prób. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
+    "failed": "Coś poszło nie tak. Spróbuj ponownie.",
+    "goToAccount": "Przejdź do mojego konta",
+    "inboxTitle": "Sprawdź swoją skrzynkę",
+    "changed": "Firma nie może kupować, dopóki nie potwierdzisz nowego adresu. Poproś o link, aby go potwierdzić.",
+    "signedUpDescription": "Otwórz link wysłany na adres {email}, aby potwierdzić adres. Potem się zaloguj.",
+    "signInRefused": "Potwierdź swój adres e-mail, zanim się zalogujesz. Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego.",
+    "companyWaits": "Jeśli na adres {email} dotarł link od nas, otwórz go. Jeśli nie, poproś o niego. Dopóki nie potwierdzisz adresu, firma nie może kupować, a Ty nie możesz zapraszać współpracowników."
+  },
+  "businessRegistration": {
+    "metaDescription": "Kupujesz dla firmy? Załóż konto w {store} i od razu dodaj swoją firmę.",
+    "description": "Załóż konto i od razu dodaj swoją firmę.",
+    "personTitle": "O Tobie",
+    "companyTitle": "O Twojej firmie",
+    "submit": "Załóż konto firmowe",
+    "emailRefused": "Masz już konto? Możesz dodać do niego swoją firmę.",
+    "inbox": "Twoje konto jest już założone, a firma {company} zarejestrowana. Otwórz link, który wysłaliśmy na adres {email}, aby potwierdzić adres, a potem się zaloguj."
+  },
+  "quickOrder": {
+    "title": "Szybkie zamówienie",
+    "description": "Zamów wiele produktów naraz, podając SKU i ilość",
+    "sku": "SKU",
+    "quantity": "Ilość",
+    "skuOfRow": "SKU, wiersz {row}",
+    "quantityOfRow": "Ilość, wiersz {row}",
+    "skuPlaceholder": "SKU lub nazwa produktu",
+    "searching": "Wyszukiwanie…",
+    "noResults": "Nie znaleziono produktów",
+    "outOfStock": "Niedostępny",
+    "addRow": "Dodaj wiersz",
+    "removeRow": "Usuń wiersz {row}",
+    "addAll": "Dodaj wszystko do koszyka",
+    "adding": "Dodawanie…",
+    "checking": "Sprawdzanie…",
+    "pasteLabel": "Wklej listę",
+    "pasteHint": "Skopiuj dwie kolumny z arkusza: SKU i ilość. Jeden produkt w wierszu, maksymalnie {max}.",
+    "addToList": "Sprawdź i dodaj do listy",
+    "rowsAdded": "Pozycje dodane do koszyka: {count}.",
+    "rowsLeft": "Pozycje, których nie dodano: {count}. Powód podano przy każdej z nich.",
+    "rowsDropped": "Pominięte pozycje: {count}. Jedno zamówienie mieści {max}. Najpierw dodaj te produkty do koszyka, a potem wklej resztę.",
+    "problems": {
+      "unknown": "Ten numer SKU nie istnieje lub nie ma go w Twoim katalogu.",
+      "ambiguous": "Do tego SKU pasuje kilka produktów. Wpisz go ponownie i wybierz jeden z listy.",
+      "failed": "Nie udało się sprawdzić tego SKU. Spróbuj ponownie.",
+      "unavailable": "Ten produkt jest obecnie niedostępny.",
+      "quantity": "Podaj ilość jako liczbę całkowitą.",
+      "orderAtLeast": "Zamów co najmniej {quantity}.{held, plural, =0 {} other { W koszyku masz już #.}}",
+      "orderEither": "Zamów {lower} lub {higher}.{held, plural, =0 {} other { W koszyku masz już #.}}",
+      "notOffered": "Ten produkt nie jest już sprzedawany lub nie możesz go zamówić dla firmy wybranej w koszyku.",
+      "notAdded": "Nie udało się potwierdzić dodania tego produktu. Sprawdź koszyk, zanim spróbujesz ponownie."
+    },
+    "companyOnly": {
+      "title": "Szybkie zamówienie jest dla kupujących dla firm",
+      "description": "Możesz z niego korzystać, gdy możesz kupować dla aktywnej firmy."
+    }
+  },
+  "reorder": {
+    "action": "Zamów ponownie wszystkie produkty",
+    "adding": "Dodawanie…",
+    "hint": "Dodaje te produkty do koszyka w dzisiejszych cenach.",
+    "added": "Pozycje dodane do koszyka: {count}.",
+    "notAdded": "Pozycje, których nie dodano: {count}.",
+    "problems": {
+      "gift_card": "Karta podarunkowa wymaga odbiorcy. Dodaj ją na stronie produktu.",
+      "personalized": "Ten produkt był spersonalizowany. Dodaj go na stronie produktu.",
+      "gone": "Ten produkt nie jest już sprzedawany.",
+      "not_offered": "Ten produkt nie jest już sprzedawany lub nie możesz go zamówić dla firmy wybranej w koszyku.",
+      "refused": "Nie można dodać tego produktu w tej ilości.",
+      "failed": "Nie udało się potwierdzić dodania tego produktu. Sprawdź koszyk, zanim spróbujesz ponownie."
+    }
   }
 }

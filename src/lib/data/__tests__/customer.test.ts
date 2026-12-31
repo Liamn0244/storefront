@@ -49,9 +49,7 @@ vi.mock("@/lib/spree", () => ({
   getCartId: vi.fn().mockResolvedValue(undefined),
   clearCartCookies: vi.fn(),
   clearAllCartCookies: vi.fn(),
-  cacheTagSuffix: (surface: string) =>
-    surface === "wholesale" ? "-wholesale" : "",
-  SURFACES: ["dtc", "wholesale"] as const,
+  renewSession: vi.fn(),
 }));
 
 vi.mock("@spree/sdk", () => ({
@@ -81,6 +79,18 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
+const companyAccess = vi.hoisted(() => ({
+  noteBlockedCompanies: vi.fn(),
+  renewAfterApproval: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/company-access", () => companyAccess);
+
+const storefrontAccess = vi.hoisted(() => ({
+  applyStorefrontAccessChange: vi.fn(async () => false),
+  isSignInRequired: vi.fn(async () => false),
+}));
+vi.mock("@/lib/data/storefront-access", () => storefrontAccess);
+
 import { SpreeError } from "@spree/sdk";
 import {
   getCustomer,
@@ -92,7 +102,12 @@ import {
   syncSession,
   updateCustomer,
 } from "@/lib/data/customer";
-import { setAccessToken, setRefreshToken } from "@/lib/spree";
+import {
+  ensureFreshSession,
+  getAccessToken,
+  setAccessToken,
+  setRefreshToken,
+} from "@/lib/spree";
 
 const mockUser = {
   id: "user-1",
@@ -162,7 +177,65 @@ describe("customer server actions", () => {
     });
   });
 
+  it("offers sign-up without the fields a closed store keeps from guests", async () => {
+    // Asked before the read, and again once it was refused.
+    vi.mocked(getAccessToken)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+    storefrontAccess.isSignInRequired
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getRegistrationFields()).resolves.toEqual({
+      definitions: [],
+      values: {},
+      failed: false,
+    });
+  });
+
+  it("reads the fields as the customer in a store that requires sign-in", async () => {
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockResolvedValueOnce({ data: [] });
+
+    await getProfileFields();
+
+    expect(mockClient.customFieldDefinitions.list).toHaveBeenCalledWith(
+      expect.anything(),
+      { locale: "en", country: "US", token: "jwt-token" },
+    );
+  });
+
+  it("reports fields it can't read for a session a closed store refuses", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    storefrontAccess.isSignInRequired.mockResolvedValueOnce(true);
+    mockClient.customFieldDefinitions.list.mockRejectedValueOnce(
+      new SpreeError(
+        { error: { code: "authentication_required", message: "Sign in" } },
+        401,
+      ),
+    );
+
+    await expect(getProfileFields()).resolves.toMatchObject({ failed: true });
+    storefrontAccess.isSignInRequired.mockReset().mockResolvedValue(false);
+  });
+
   describe("syncSession", () => {
+    it("re-renders a guest's page once the store opened or closed", async () => {
+      vi.mocked(ensureFreshSession).mockResolvedValueOnce("anonymous");
+      storefrontAccess.applyStorefrontAccessChange.mockResolvedValueOnce(true);
+
+      await expect(syncSession()).resolves.toEqual({
+        customer: null,
+        refreshed: true,
+      });
+    });
+
     it("returns the customer without a refresh flag for a live session", async () => {
       const { ensureFreshSession } = await import("@/lib/spree");
       (ensureFreshSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
@@ -209,6 +282,17 @@ describe("customer server actions", () => {
 
       expect(result).toEqual({ customer: null, refreshed: false });
       expect(mockClient.customer.get).not.toHaveBeenCalled();
+    });
+
+    // Catalog reads are cached for each JWT, so the page has to be read again.
+    it("flags a company approved meanwhile so the client can re-render", async () => {
+      mockClient.customer.get.mockResolvedValue(mockUser);
+      companyAccess.renewAfterApproval.mockResolvedValueOnce(true);
+
+      expect(await syncSession()).toMatchObject({
+        customer: mockUser,
+        refreshed: true,
+      });
     });
 
     it("marks the session stale on a transient fetch failure, preserving it", async () => {
@@ -304,9 +388,161 @@ describe("customer server actions", () => {
       );
       expect(result).toEqual({ success: true, user: mockUser });
     });
+
+    it("tells an unconfirmed email from a wrong password", async () => {
+      const refusal = (code: string, status: number) =>
+        new SpreeError({ error: { code, message: code } }, status);
+      mockClient.auth.login.mockRejectedValue(
+        refusal("email_confirmation_required", 403),
+      );
+      expect(await login("test@example.com", "right")).toMatchObject({
+        success: false,
+        confirmEmail: true,
+      });
+
+      mockClient.auth.login.mockRejectedValue(
+        refusal("authentication_failed", 401),
+      );
+      expect(await login("test@example.com", "wrong")).toEqual({
+        success: false,
+        error: "authentication_failed",
+      });
+      expect(setAccessToken).not.toHaveBeenCalled();
+    });
   });
 
   describe("register", () => {
+    it("signs nobody in while the store waits for a confirmed email", async () => {
+      mockClient.customers.create.mockResolvedValue({
+        token: null,
+        refresh_token: null,
+        user: mockUser,
+      });
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toEqual({ success: true, confirmEmail: true });
+      expect(setAccessToken).not.toHaveBeenCalled();
+      expect(setRefreshToken).not.toHaveBeenCalled();
+      // The guest keeps their cart until they sign in.
+      expect(mockClient.carts.associate).not.toHaveBeenCalled();
+    });
+
+    it("registers the company with the account, signed in or not", async () => {
+      const company = {
+        name: "Harbor Ltd",
+        customFields: [{ key: "company.size", value: "small" }],
+      };
+      const params = {
+        email: "test@example.com",
+        password: "pass",
+        password_confirmation: "pass",
+      };
+      mockClient.customers.create.mockResolvedValueOnce({
+        token: null,
+        refresh_token: null,
+        user: mockUser,
+        company: { id: "comp_1" },
+      });
+      expect(await register(params, undefined, company)).toEqual({
+        success: true,
+        confirmEmail: true,
+        company: { id: "comp_1" },
+      });
+      expect(mockClient.customers.create).toHaveBeenCalledWith(
+        {
+          ...params,
+          company: { name: "Harbor Ltd", custom_fields: company.customFields },
+        },
+        expect.anything(),
+      );
+      expect(setAccessToken).not.toHaveBeenCalled();
+
+      mockClient.customers.create.mockResolvedValueOnce({
+        token: "jwt",
+        refresh_token: "rt",
+        user: mockUser,
+        company: { id: "comp_2" },
+      });
+      expect(await register(params, undefined, company)).toEqual({
+        success: true,
+        user: mockUser,
+        company: { id: "comp_2" },
+      });
+      expect(setAccessToken).toHaveBeenCalledWith("jwt");
+    });
+
+    it("tells the company's refused fields from the customer's", async () => {
+      mockClient.customers.create.mockRejectedValue(
+        new SpreeError(
+          {
+            error: {
+              code: "validation_error",
+              message: "Invalid",
+              details: {
+                "custom_fields.customer.vat": ["is wrong"],
+                "company.custom_fields.company.size": ["is not offered"],
+                "company.custom_fields[0].key": ["is unknown"],
+              },
+            },
+          },
+          422,
+        ),
+      );
+      expect(
+        await register(
+          {
+            email: "test@example.com",
+            password: "pass",
+            password_confirmation: "pass",
+          },
+          undefined,
+          {
+            name: "Harbor Ltd",
+            customFields: [{ key: "company.gone", value: "x" }],
+          },
+        ),
+      ).toMatchObject({
+        success: false,
+        fieldErrors: { "customer.vat": ["is wrong"] },
+        fieldsChanged: false,
+        companyErrors: {
+          fieldErrors: {
+            "company.size": ["is not offered"],
+            "company.gone": ["is unknown"],
+          },
+          fieldsChanged: true,
+        },
+      });
+    });
+
+    it("says when the refusal is about the email", async () => {
+      mockClient.customers.create.mockRejectedValue(
+        new SpreeError(
+          {
+            error: {
+              code: "validation_error",
+              message: "Email has already been taken",
+              details: { email: ["has already been taken"] },
+            },
+          },
+          422,
+        ),
+      );
+
+      expect(
+        await register({
+          email: "test@example.com",
+          password: "pass",
+          password_confirmation: "pass",
+        }),
+      ).toMatchObject({ success: false, emailRefused: true });
+    });
+
     it("creates account and returns user", async () => {
       mockClient.customers.create.mockResolvedValue({
         token: "jwt",
@@ -524,20 +760,17 @@ describe("customer server actions", () => {
         await import("@/lib/spree");
       expect(clearAccessToken).toHaveBeenCalled();
       expect(clearRefreshToken).toHaveBeenCalled();
-      // Logout must clear every surface's cart, not just DTC.
       expect(clearAllCartCookies).toHaveBeenCalled();
     });
 
-    it("invalidates cart and checkout caches for every surface", async () => {
+    it("invalidates cart and checkout caches", async () => {
       const { updateTag } = await import("next/cache");
       await logout();
 
-      // Both surfaces, both tags — a cart-only clear would leave the previous
+      // A cart-only clear would leave the previous
       // buyer's checkout (address/delivery) state cached after logout.
       expect(updateTag).toHaveBeenCalledWith("cart");
-      expect(updateTag).toHaveBeenCalledWith("cart-wholesale");
       expect(updateTag).toHaveBeenCalledWith("checkout");
-      expect(updateTag).toHaveBeenCalledWith("checkout-wholesale");
     });
   });
 
@@ -551,11 +784,18 @@ describe("customer server actions", () => {
         { first_name: "Updated" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: false,
+      });
+      expect(companyAccess.noteBlockedCompanies).not.toHaveBeenCalled();
     });
 
     it("forwards current_password when changing email", async () => {
       mockClient.customer.update.mockResolvedValue(mockUser);
+      // They registered a company, which now waits for the new address.
+      companyAccess.noteBlockedCompanies.mockResolvedValue(true);
 
       const result = await updateCustomer({
         email: "new@example.com",
@@ -566,7 +806,11 @@ describe("customer server actions", () => {
         { email: "new@example.com", current_password: "secret" },
         { token: "jwt-token", locale: "en" },
       );
-      expect(result).toEqual({ success: true, customer: mockUser });
+      expect(result).toEqual({
+        success: true,
+        customer: mockUser,
+        confirmEmail: true,
+      });
     });
 
     it("returns error on failure", async () => {

@@ -1,4 +1,8 @@
-import type { Cart, Fulfillment } from "@spree/sdk";
+import type { Address, Cart, Fulfillment } from "@spree/sdk";
+import {
+  EMAIL_CONFIRMATION_REQUIRED,
+  hiddenPriceReason,
+} from "@/lib/companies";
 import {
   type CheckoutOrderFields,
   isCustomFieldRequirement,
@@ -79,10 +83,41 @@ export function walletCanMeetRequirements(
   );
 }
 
+/**
+ * What keeps one line of the cart from being ordered, in Spree's words. A
+ * company change keeps items the new company can't buy, or not in that number.
+ *
+ * @param ruleShown the page already explains the line's quantity rule
+ */
+export function lineItemProblems(
+  cart: Pick<Cart, "requirements">,
+  lineItemId: string,
+  { ruleShown }: { ruleShown: boolean },
+): string[] {
+  return missingRequirements(cart)
+    .filter(
+      ({ code, line_item_id }) =>
+        line_item_id === lineItemId &&
+        (code === "not_orderable" ||
+          (code === "quantity_rule_violated" && !ruleShown)),
+    )
+    .map(({ message }) => message);
+}
+
+/**
+ * What Spree took out of the cart in answering a change, in its words. A
+ * company change removes items the new company has no price for.
+ */
+export function removedItemMessages(cart: Pick<Cart, "warnings">): string[] {
+  return (cart.warnings ?? [])
+    .filter(({ code }) => code === "line_item_removed")
+    .map(({ message }) => message);
+}
+
 /** Requirement messages, grouped where checkout shows them. */
 interface RequirementMessages {
   /**
-   * By section of the page: `address`, `po`, `shipping`, `order-fields`, or the
+   * By section of the page: `company`, `address`, `po`, `shipping`, `order-fields`, or the
    * requirement's own step. The keys are in the order Spree lists the
    * requirements, and the page scrolls to the first. A section with no messages
    * shows them beside its inputs, and is listed so the page can scroll there.
@@ -138,8 +173,99 @@ function sectionOf(
   cart: Pick<Cart, "po_number_required">,
 ): string {
   if (requirement.field === "po_number" && cart.po_number_required) return "po";
+  if (requirement.code === "company_unavailable") return "company";
   if (requirement.step === "delivery") return "shipping";
   return requirement.step;
+}
+
+// ── The company the order is for ──────────────────────────────────────
+
+/**
+ * What a store that sells only to companies misses in the shopper.
+ *
+ * - `register`: no active company to buy for; customers can register one.
+ * - `company_only`: the same in a store that takes no registrations.
+ * - `confirm_email`: they registered one, and have to confirm their email.
+ * - `approval`: their company waits for the store's approval.
+ * - `selection`: they buy for several, and the cart names none.
+ */
+export type CompanyObstacle =
+  | "register"
+  | "company_only"
+  | "confirm_email"
+  | "approval"
+  | "selection";
+
+/** Whether Spree refused a payment or an order for want of a company. */
+export function isCompanyRefusal(code: string | null | undefined): boolean {
+  return (
+    code === "company_selection_required" ||
+    code === "company_activation_required" ||
+    code === EMAIL_CONFIRMATION_REQUIRED
+  );
+}
+
+/**
+ * The code of what Spree refused a payment or an order for. A payment is
+ * refused with the reason itself; an order with `cart_cannot_complete`, and
+ * the requirements it misses beside it. One about the company comes first,
+ * because the cart never lists it.
+ */
+export function refusalCode(error: unknown): string | null {
+  if (!error || typeof error !== "object" || !("code" in error)) return null;
+  const details = "details" in error ? error.details : null;
+  const missing: unknown =
+    details && typeof details === "object" && "errors" in details
+      ? details.errors
+      : null;
+  if (Array.isArray(missing)) {
+    const codes: string[] = missing.map((entry) => String(entry?.code));
+    const company = codes.find(isCompanyRefusal);
+    if (company) return company;
+  }
+  return String(error.code);
+}
+
+/**
+ * Why the shopper can't order yet for want of a company, or null.
+ *
+ * Spree checks this only when a payment starts or the order is placed, so it
+ * never lists it in the cart's `requirements`. A cart whose shopper has no
+ * active company also hides its prices, and that says so from the start. For
+ * the rest pass `refusal`, the code Spree last refused a payment or the order
+ * with, and `undecided` when they have yet to choose between their companies
+ * (`cartBuyer`), which is known before any refusal. Every refusal about a company has an obstacle, also when the prices
+ * are hidden for a reason this storefront does not know.
+ */
+export function companyObstacle(
+  cart: Pick<Cart, "pricing_access">,
+  {
+    companyRegistration,
+    refusal,
+    undecided,
+  }: {
+    companyRegistration: boolean;
+    refusal?: string | null;
+    undecided?: boolean;
+  },
+): CompanyObstacle | null {
+  if (undecided || refusal === "company_selection_required") {
+    return "selection";
+  }
+  if (refusal === EMAIL_CONFIRMATION_REQUIRED) return "confirm_email";
+  const reason = hiddenPriceReason(cart.pricing_access, {
+    companyRegistration,
+  });
+  if (
+    reason === "register" ||
+    reason === "company_only" ||
+    reason === "confirm_email" ||
+    reason === "approval"
+  ) {
+    return reason;
+  }
+  if (refusal !== "company_activation_required") return null;
+  return companyRegistration ? "register" : "company_only";
 }
 
 // ── The state of the cart ─────────────────────────────────────────────
@@ -162,6 +288,24 @@ export function asksForPurchaseOrder(
   cart: Pick<Cart, "company_id" | "po_number_required">,
 ): boolean {
   return Boolean(cart.company_id || cart.po_number_required);
+}
+
+/**
+ * Whether the cart still ships to an address of a company it is no longer for.
+ * Spree keeps the address when the company changes. `offered` is what the cart
+ * accepts now (`getCartAddresses`), a parent's addresses included; the cart's
+ * own company is never another one, also when that list failed to load.
+ */
+export function shipsToOtherCompany(
+  cart: Pick<Cart, "company_id" | "shipping_address">,
+  offered: Pick<Address, "id">[],
+): boolean {
+  const address = cart.shipping_address;
+  return (
+    address?.owner?.type === "company" &&
+    address.owner.id !== cart.company_id &&
+    !offered.some(({ id }) => id === address.id)
+  );
 }
 
 /** Whether billing starts out as "Same as shipping address" for this cart. */

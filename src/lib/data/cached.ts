@@ -1,5 +1,4 @@
 import { cache } from "react";
-import type { Surface } from "@/lib/spree";
 import { getCategory } from "./categories";
 import { getProduct } from "./products";
 
@@ -17,6 +16,16 @@ export const PRODUCT_PAGE_EXPAND = [
 export const MARKETPLACE_PRODUCT_PAGE_EXPAND = [
   ...PRODUCT_PAGE_EXPAND,
   "seller",
+];
+
+/**
+ * Price breaks for the storefront's product page. Kept apart because they cost
+ * Spree extra price lookups, and the other readers of the list above (the
+ * wholesale portal, the Markdown pages) don't show them.
+ */
+export const PRICE_BREAKS_EXPAND = [
+  "default_variant.price_breaks",
+  "variants.price_breaks",
 ];
 
 /** Expand list used on the category page and its metadata. */
@@ -49,6 +58,7 @@ export const PRODUCT_CARD_FIELDS = [
   "default_variant_id",
   "price",
   "original_price",
+  "pricing_access",
   "categories",
 ];
 
@@ -59,9 +69,8 @@ export const PRODUCT_CARD_FIELDS = [
  */
 export const PRODUCT_CARD_SWATCH_EXPAND = ["variants", "media"];
 
-export const getCachedProduct = cache(
-  (slugOrId: string, expand: string[], surface: Surface = "dtc") =>
-    getProduct(slugOrId, { expand }, surface),
+export const getCachedProduct = cache((slugOrId: string, expand: string[]) =>
+  getProduct(slugOrId, { expand }),
 );
 
 export const getCachedCategory = cache(

@@ -5,11 +5,14 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
+import { CartLineProblems } from "@/components/cart/CartLineProblems";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
+import { OrderMinimumNotice } from "@/components/cart/OrderMinimumNotice";
 import { ExpressCheckoutButton } from "@/components/checkout/ExpressCheckoutButton";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, LockKeyhole, X } from "@/components/ui/icons";
 import { ProductImage } from "@/components/ui/product-image";
@@ -24,6 +27,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
 import { useOpenOnceMounted } from "@/hooks/useLazyOverlay";
 import { track } from "@/lib/analytics";
+import { quantityInCart } from "@/lib/quantity-rules";
 import { extractBasePath } from "@/lib/utils/path";
 
 const TOTAL_ROW_CLASS =
@@ -33,6 +37,7 @@ const TOTAL_ROW_CLASS =
 export function CartDrawerSheet() {
   const {
     cart,
+    quantityRules,
     loading,
     updating,
     isOpen,
@@ -222,6 +227,12 @@ export function CartDrawerSheet() {
                                 updateItem(item.id, quantity)
                               }
                               disabled={updating}
+                              rule={quantityRules[item.variant_id]}
+                              alreadyInCart={quantityInCart(
+                                lineItems,
+                                item.variant_id,
+                                item.id,
+                              )}
                             />
                             <button
                               type="button"
@@ -243,6 +254,13 @@ export function CartDrawerSheet() {
                             >
                               {tc("remove")}
                             </button>
+                            {cart && (
+                              <CartLineProblems
+                                cart={cart}
+                                lineItemId={item.id}
+                                ruleShown={item.variant_id in quantityRules}
+                              />
+                            )}
                           </div>
                         </div>
                       </div>
@@ -256,7 +274,13 @@ export function CartDrawerSheet() {
           {!isEmpty && !loading && cart && (
             <div className="shrink-0 border-t border-border bg-background max-lg:landscape:min-h-0 max-lg:landscape:max-h-[50dvh] max-lg:landscape:overflow-y-auto max-lg:landscape:overscroll-contain">
               <div className="space-y-2 px-4 pt-3 pb-3 sm:px-5 sm:pt-5 sm:pb-5 max-lg:landscape:space-y-1.5 max-lg:landscape:px-3 max-lg:landscape:pt-2 max-lg:landscape:pb-2">
-                {!expressProcessing && (
+                {cart.pricing_access && (
+                  <HiddenPriceNotice
+                    access={cart.pricing_access}
+                    onNavigate={closeCart}
+                  />
+                )}
+                {!expressProcessing && !cart.pricing_access && (
                   <>
                     <div className={TOTAL_ROW_CLASS}>
                       <span>{tc("subtotal")}</span>
@@ -287,6 +311,13 @@ export function CartDrawerSheet() {
                   </>
                 )}
 
+                {!expressProcessing && (
+                  <OrderMinimumNotice
+                    cart={cart}
+                    className="mt-3 sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:py-2"
+                  />
+                )}
+
                 {/* Express Checkout — must stay mounted during processing */}
                 {parseFloat(cart.total ?? "0") > 0 && (
                   <div className="pt-3 sm:pt-5 max-lg:landscape:pt-2">
@@ -306,6 +337,7 @@ export function CartDrawerSheet() {
                   <>
                     <Button
                       className="mt-3 w-full sm:mt-5 max-lg:landscape:mt-2 max-lg:landscape:h-11"
+                      variant={cart.pricing_access ? "secondary" : "default"}
                       asChild
                     >
                       <Link

@@ -7,7 +7,6 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/spree", () => ({
   isMarketplaceEnabled: () => false,
-  isWholesaleEnabled: () => false,
 }));
 vi.mock("@/components/layout/NewsletterSignup", () => ({
   NewsletterSignup: () => null,
@@ -80,6 +79,7 @@ describe("Footer", () => {
       customer_support_email: null,
       logo_url: null,
       storefront_url: null,
+      company_registration: false,
     });
 
     render(

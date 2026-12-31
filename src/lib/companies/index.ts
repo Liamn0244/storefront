@@ -3,6 +3,20 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
+  type Buyer,
+  type BuyingChoices,
+  buyingChoices,
+  buyingForView,
+  cartBuyer,
+} from "./buying-for";
+export type { CompanyDetails } from "./details";
+export {
+  EMAIL_CONFIRMATION_PATH,
+  EMAIL_CONFIRMATION_REQUIRED,
+  type EmailConfirmationProblem,
+  emailConfirmationProblem,
+} from "./email-confirmation";
+export {
   COMPANY_INVITATION_PATH,
   type InvitationProblem,
   type InvitationStep,
@@ -17,12 +31,25 @@ export {
   type MemberActions,
   memberActions,
 } from "./permissions";
+export { type HiddenPriceReason, hiddenPriceReason } from "./pricing";
 export { type CompanyRefusal, companyRefusal } from "./refusals";
 export { leastPrivilegedRole, roleLabel } from "./roles";
 export {
+  BUSINESS_REGISTRATION_PATH,
+  COMPANY_REGISTRATION_PATH,
   type CompanySection,
   type CompanyTreeItem,
+  companyEntryPath,
   companyPath,
   companySections,
   companyTree,
 } from "./sections";
+export {
+  blockedCompanyIds,
+  buyableCompanies,
+  canRegisterCompany,
+  type InactiveStatus,
+  soleBuyingCompany,
+  type TradingBlock,
+  tradingBlock,
+} from "./standing";

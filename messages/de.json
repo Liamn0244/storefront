@@ -44,7 +44,6 @@
     "openSearch": "Suche öffnen",
     "closeSearch": "Suche schließen",
     "myAccount": "Mein Konto",
-    "wholesale": "Großhandel",
     "sellers": "Verkäufer",
     "search": "Suche",
     "cart": "Warenkorb",
@@ -101,7 +100,6 @@
     "poweredBy": "Betrieben von",
     "resources": "Ressourcen",
     "copyright": "© {year} {storeName}. Unterstützt durch Spree Commerce.",
-    "wholesale": "Handel & Großhandel",
     "sellers": "Verkäufer"
   },
   "home": {
@@ -119,18 +117,7 @@
     "noCategories": "Noch keine ausgewählten Kategorien",
     "noCategoriesDescription": "Entdecken Sie alle Produkte, während diese Auswahl vorbereitet wird.",
     "categoriesLoadFailed": "Ausgewählte Kategorien konnten nicht geladen werden",
-    "categoriesLoadFailedDescription": "Ausgewählte Kategorien sind momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
-    "wholesaleBadge": "Handel & Großhandel",
-    "wholesaleTitle": "Einkauf für Ihr Unternehmen?",
-    "wholesaleDescription": "Freigegebene Geschäftskunden erhalten Großhandelspreise auf den gesamten Katalog, schnelle Sammelbestellung per SKU und ihren eigenen Bestellverlauf. Einmal bewerben — wir prüfen und aktivieren Ihr Konto.",
-    "wholesaleCtaPrimary": "Zum Großhandelsportal",
-    "wholesaleCtaSecondary": "Konto beantragen",
-    "wholesaleBenefitPricingTitle": "Handelspreise",
-    "wholesaleBenefitPricingDescription": "Ihre ausgehandelten Konditionen werden automatisch auf den gesamten Katalog angewendet.",
-    "wholesaleBenefitQuickOrderTitle": "Schnelle Sammelbestellung",
-    "wholesaleBenefitQuickOrderDescription": "Geben Sie SKUs und Mengen ein, um in Sekunden eine große Bestellung zusammenzustellen.",
-    "wholesaleBenefitOrdersTitle": "Bestellverlauf",
-    "wholesaleBenefitOrdersDescription": "Sehen Sie vergangene Bestellungen ein und bestellen Sie Ihre Standardartikel mit wenigen Klicks nach."
+    "categoriesLoadFailedDescription": "Ausgewählte Kategorien sind momentan nicht verfügbar. Bitte versuchen Sie es später erneut."
   },
   "cart": {
     "cart": "Warenkorb",
@@ -149,12 +136,40 @@
     "giftCard": "Geschenkkarte",
     "storeCredit": "Guthaben",
     "amountDue": "Fälliger Betrag",
+    "belowOrderMinimum": "Legen Sie noch Artikel für {shortfall} in den Warenkorb, um den Mindestbestellwert von {minimum} zu erreichen.",
     "addedToCart": "Zum Warenkorb hinzugefügt",
     "failedToAddItem": "Dieser Artikel konnte nicht zum Warenkorb hinzugefügt werden. Bitte versuchen Sie es erneut.",
     "failedToUpdateItem": "Ihr Warenkorb konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
     "failedToRemoveItem": "Dieser Artikel konnte nicht aus Ihrem Warenkorb entfernt werden. Bitte versuchen Sie es erneut.",
     "loadingCart": "Warenkorb wird geladen...",
     "secureCheckout": "Sichere Kasse"
+  },
+  "quantityRules": {
+    "minimum": "Mindestbestellmenge: {minimum, number}",
+    "multiple": "Nur in Vielfachen von {multiple, number} erhältlich",
+    "minimumAndMultiple": "Mindestbestellmenge: {minimum, number}, danach in Schritten von {multiple, number}",
+    "inCart": "Ihr Warenkorb enthält bereits {count, number}, die mitzählen.",
+    "corrected": "{typed, number} kann nicht bestellt werden. Wir haben die Menge auf {used, number} geändert.",
+    "chooseOne": "{quantity, number} kann nicht bestellt werden. Wählen Sie {higher, number} oder entfernen Sie den Artikel.",
+    "chooseBetween": "{quantity, number} kann nicht bestellt werden. Wählen Sie {lower, number} oder {higher, number}."
+  },
+  "priceBreaks": {
+    "title": "Preis nach Menge",
+    "from": "{quantity, number}+",
+    "each": "{price} pro Stück",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Einschließlich der {count, number} Stück, die schon im Warenkorb liegen."
+  },
+  "buyingFor": {
+    "title": "Einkauf für",
+    "description": "Bestimmt Preise, Adressen und Konditionen dieser Bestellung",
+    "myself": "Mich selbst",
+    "choose": "Unternehmen auswählen",
+    "undecided": "Dieser Shop verkauft an Unternehmen. Wählen Sie, für welches Ihrer Unternehmen dieser Einkauf ist.",
+    "lost": "Sie können nicht mehr für {company} einkaufen. Wählen Sie, für wen dieser Einkauf ist.",
+    "unavailable": "Sie können nicht mehr für dieses Unternehmen einkaufen. Wählen Sie eine andere Option.",
+    "failed": "Wir konnten nicht ändern, für wen dieser Einkauf ist. Bitte versuchen Sie es erneut.",
+    "changedElsewhere": "In einem anderen Tab wurde geändert, für wen diese Bestellung ist. Prüfen Sie Preise und Adresse, bevor Sie bestellen."
   },
   "products": {
     "allProducts": "Alle Produkte",
@@ -352,7 +367,29 @@
     "iAgreeToThe": "Ich stimme zu",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " und ",
-    "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen."
+    "deliveryDescription": "Geben Sie Ihre Lieferdaten ein, um die verfügbaren Versandarten zu sehen.",
+    "company": {
+      "register": {
+        "title": "Dieser Shop verkauft an Unternehmen",
+        "description": "Für diese Bestellung müssen Sie für ein aktives Unternehmen einkaufen. Registrieren Sie Ihr Unternehmen oder prüfen Sie dessen Status, wenn Sie bereits eines haben. Ihr Warenkorb bleibt erhalten."
+      },
+      "company_only": {
+        "title": "Dieser Shop verkauft an Unternehmen",
+        "description": "Für diese Bestellung müssen Sie für ein aktives Unternehmen einkaufen. Bitte wenden Sie sich an den Shop, um Zugang zu erhalten."
+      },
+      "approval": {
+        "title": "Ihr Unternehmen wartet auf Freigabe",
+        "description": "Sie können diese Bestellung aufgeben, sobald der Shop Ihr Unternehmen freigibt. Ihr Warenkorb bleibt erhalten."
+      },
+      "selection": {
+        "title": "Diese Bestellung muss ein Unternehmen nennen",
+        "description": "Sie kaufen für mehrere Unternehmen ein. Wählen Sie unter „Einkauf für“, für welches diese Bestellung ist. Ihr Warenkorb bleibt erhalten."
+      },
+      "confirm_email": {
+        "title": "E-Mail bestätigen",
+        "description": "Ihr Unternehmen kann erst bestellen, wenn Sie Ihre E-Mail-Adresse bestätigt haben. Öffnen Sie den Link, den wir Ihnen geschickt haben, oder fordern Sie einen neuen an. Ihr Warenkorb bleibt unverändert."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (optional)",
@@ -364,7 +401,8 @@
     "invalidDate": "Geben Sie ein gültiges Datum ein.",
     "invalidDateTime": "Geben Sie ein gültiges Datum und eine gültige Uhrzeit ein.",
     "loadFailed": "Einige Felder dieses Formulars konnten nicht geladen werden.",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "required": "Dieses Feld ist erforderlich."
   },
   "address": {
     "firstName": "Vorname",
@@ -401,6 +439,7 @@
   "account": {
     "myAccount": "Mein Konto",
     "signInDescription": "Melden Sie sich an, um auf Ihr Konto und Ihre Bestellhistorie zuzugreifen.",
+    "signInRequired": "Melden Sie sich an, um die Produkte und Preise dieses Shops zu sehen.",
     "email": "E-Mail",
     "password": "Passwort",
     "signIn": "Anmelden",
@@ -782,7 +821,10 @@
       "forbidden": "Ihre Rolle erlaubt das nicht. Möglicherweise wurde sie geändert, seit Sie die Seite geöffnet haben.",
       "not_found": "Das gibt es nicht mehr. Möglicherweise hat es bereits jemand geändert.",
       "invalid": "Das konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Eingaben.",
-      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "registration_closed": "Dieser Shop nimmt derzeit keine Unternehmensregistrierungen an.",
+      "too_many": "Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
+      "email_unconfirmed": "Bestätigen Sie zuerst Ihre E-Mail-Adresse. Danach können Sie Kolleginnen und Kollegen einladen."
     },
     "problems": {
       "forbidden": {
@@ -796,6 +838,75 @@
       "error": {
         "title": "Dieses Unternehmen konnte nicht geladen werden",
         "description": "Bei uns ist etwas schiefgelaufen. Bitte laden Sie die Seite gleich noch einmal."
+      }
+    },
+    "cannotBuy": "Ihre Rolle umfasst nicht das Einkaufen für dieses Unternehmen.",
+    "register": {
+      "promptTitle": "Kaufen Sie für ein Unternehmen ein?",
+      "promptDescription": "Registrieren Sie Ihr Unternehmen, um dafür einzukaufen und Kolleginnen und Kollegen einzuladen.",
+      "title": "Unternehmen registrieren",
+      "description": "Erzählen Sie uns zum Start etwas über Ihr Unternehmen.",
+      "name": "Name des Unternehmens",
+      "submit": "Unternehmen registrieren",
+      "submitting": "Wird registriert…",
+      "closedTitle": "Keine Unternehmensregistrierung möglich",
+      "closedDescription": "In diesem Shop können Kunden kein Unternehmen registrieren. Wenn Sie für ein Unternehmen einkaufen, wenden Sie sich bitte an den Shop.",
+      "backToAccount": "Zurück zu Ihrem Konto"
+    },
+    "status": {
+      "contactStore": "Shop kontaktieren",
+      "labels": {
+        "pending": "Wartet auf Freigabe",
+        "suspended": "Gesperrt",
+        "denied": "Nicht freigegeben",
+        "closed": "Geschlossen"
+      },
+      "pending": {
+        "title": "{company} wartet auf Freigabe",
+        "description": "Der Shop prüft jedes neue Unternehmen, bevor es einkaufen kann. Bis dahin können Sie nicht für {company} einkaufen.",
+        "nextTitle": "So geht es weiter",
+        "next": "Wenn der Shop das Unternehmen freigibt, erhält die Person, die es registriert hat, eine E-Mail. Den Status sehen Sie jederzeit auf dieser Seite.",
+        "meanwhileTitle": "Was Sie jetzt schon tun können",
+        "addAddresses": "Adressen des Unternehmens hinzufügen",
+        "inviteColleagues": "Kolleginnen und Kollegen einladen"
+      },
+      "suspended": {
+        "title": "{company} ist gesperrt",
+        "description": "Derzeit kann niemand dafür einkaufen. Bestellungen, Adressen und Mitglieder bleiben erhalten. Bitte wenden Sie sich an den Shop, um den Grund zu erfahren."
+      },
+      "denied": {
+        "title": "{company} wurde nicht freigegeben",
+        "description": "Der Shop hat dieses Unternehmen nicht freigegeben, daher kann niemand dafür einkaufen. Wenn Sie das für einen Fehler halten, wenden Sie sich bitte an den Shop."
+      },
+      "closed": {
+        "title": "{company} ist geschlossen",
+        "description": "Der Shop hat das Konto dieses Unternehmens geschlossen, daher kann niemand dafür einkaufen. Frühere Bestellungen bleiben sichtbar. Wenden Sie sich an den Shop, wenn Sie es wieder brauchen."
+      },
+      "parent": {
+        "title": "Sie können derzeit nicht für {company} einkaufen",
+        "pending": "Es gehört zu {parent}, das noch auf die Freigabe durch den Shop wartet.",
+        "suspended": "Es gehört zu {parent}, das gesperrt ist. Bitte wenden Sie sich an den Shop, um den Grund zu erfahren.",
+        "denied": "Es gehört zu {parent}, das der Shop nicht freigegeben hat. Wenn Sie das für einen Fehler halten, wenden Sie sich bitte an den Shop.",
+        "closed": "Es gehört zu {parent}, dessen Konto der Shop geschlossen hat. Wenden Sie sich an den Shop, wenn Sie es wieder brauchen."
+      }
+    },
+    "benefits": {
+      "title": "Das bekommen Sie, sobald Ihr Unternehmen eingerichtet ist:",
+      "pricing": {
+        "title": "Großhandelspreise",
+        "description": "Die Preise Ihres Unternehmens gelten im ganzen Shop."
+      },
+      "quickOrder": {
+        "title": "Schnellbestellung",
+        "description": "Viele Artikel auf einmal per SKU hinzufügen."
+      },
+      "team": {
+        "title": "Ein Konto für Ihr Team",
+        "description": "Laden Sie Ihr Team ein und legen Sie fest, wer was darf."
+      },
+      "orders": {
+        "title": "Alles an einem Ort",
+        "description": "Nutzen Sie die Adressen Ihres Unternehmens gemeinsam und behalten Sie seine Bestellungen im Blick."
       }
     }
   },
@@ -887,89 +998,6 @@
     "or": "oder",
     "totalChanged": "Ihre Lieferung oder Ihr Gesamtbetrag hat sich nach der Anzeige geändert, daher wurde nichts belastet. Schließen Sie das Zahlungsfenster und gehen Sie erneut zur Kasse, um den neuen Gesamtbetrag zu sehen."
   },
-  "wholesale": {
-    "portalTitle": "Großhandelsportal",
-    "portalName": "Großhandelsportal",
-    "badge": "Großhandel",
-    "nav": {
-      "catalog": "Katalog",
-      "quickOrder": "Schnellbestellung",
-      "cart": "Warenkorb",
-      "backToStore": "Zurück zum Shop",
-      "signOut": "Abmelden",
-      "signIn": "Anmelden"
-    },
-    "signInWall": {
-      "title": "Handelspreise für freigegebene Käufer",
-      "description": "Melden Sie sich bei Ihrem Großhandelskonto an, um den gesamten Katalog zu Ihren ausgehandelten Handelspreisen zu durchsuchen und Sammelbestellungen aufzugeben.",
-      "gatedNotice": "Dieses Portal steht ausschließlich freigegebenen Großhandelskäufern zur Verfügung. Preise und Produkte sind nach der Anmeldung sichtbar.",
-      "noAccount": "Sie haben kein Großhandelskonto?",
-      "applyLink": "Zugang beantragen",
-      "formTitle": "Anmelden",
-      "formDescription": "Verwenden Sie die E-Mail-Adresse und das Passwort Ihres Großhandelskontos.",
-      "submit": "Anmelden"
-    },
-    "pending": {
-      "title": "Ihre Bewerbung wird geprüft",
-      "description": "Vielen Dank für Ihre Bewerbung. Ihr Konto ist eingerichtet, aber der Großhandelszugang steht noch zur Genehmigung aus.",
-      "nameLabel": "Name",
-      "emailLabel": "E-Mail",
-      "whatNext": "Unser Team prüft neue Großhandelsbewerbungen und aktiviert nach der Genehmigung die Handelspreise. Sobald Ihr Konto aktiviert ist, können Sie sich hier anmelden.",
-      "support": "Fragen? Kontaktieren Sie wholesale@example.com"
-    },
-    "plp": {
-      "title": "Großhandelskatalog",
-      "subtitle": "Ihre Handelspreise werden an der Kasse automatisch angewendet.",
-      "empty": "Im Großhandelskatalog sind noch keine Produkte verfügbar.",
-      "noMatchingProducts": "Keine Produkte entsprechen \"{query}\".",
-      "tradePriceNote": "Alle angezeigten Katalogpreise sind Handelspreise und gelten für Bestellungen ab {min} pro Artikel."
-    },
-    "pdp": {
-      "tradePriceHint": "Handelspreis gilt für Bestellungen ab {min}"
-    },
-    "cart": {
-      "title": "Großhandels-Warenkorb",
-      "emptyDescription": "Fügen Sie Produkte aus dem Katalog hinzu oder nutzen Sie die Schnellbestellung, um zu beginnen.",
-      "browseCatalog": "Katalog durchsuchen",
-      "unlockNudge": "{count} weitere hinzufügen, um Handelspreise freizuschalten",
-      "tradePriceApplied": "Handelspreis angewendet"
-    },
-    "quickOrder": {
-      "title": "Schnellbestellung",
-      "subtitle": "Geben Sie SKUs und Mengen ein, um mehrere Produkte auf einmal zu Ihrem Warenkorb hinzuzufügen.",
-      "skuHeader": "SKU",
-      "qtyHeader": "Menge",
-      "actionsHeader": "Aktionen",
-      "skuPlaceholder": "SKU eingeben",
-      "addRow": "Zeile hinzufügen",
-      "removeRow": "Zeile entfernen",
-      "addAll": "Alle zum Warenkorb hinzufügen",
-      "adding": "Wird hinzugefügt…",
-      "added": "{name} hinzugefügt",
-      "skuNotFound": "Kein Produkt für diese SKU gefunden.",
-      "notPurchasable": "Dieser Artikel ist nicht käuflich verfügbar.",
-      "addFailed": "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
-      "searching": "Suche läuft…",
-      "noResults": "Keine Produkte gefunden"
-    },
-    "apply": {
-      "title": "Großhandelszugang beantragen",
-      "description": "Erzählen Sie uns von Ihrem Unternehmen. Wir prüfen Ihre Bewerbung und aktivieren nach der Genehmigung die Handelspreise.",
-      "companyLabel": "Firmenname",
-      "companyPlaceholder": "Acme Trading Co.",
-      "phoneLabel": "Telefon",
-      "phonePlaceholder": "+1 (555) 000-0000",
-      "submit": "Bewerbung absenden",
-      "alreadyMember": "Sie haben bereits ein Großhandelskonto?",
-      "receivedTitle": "Bewerbung eingegangen",
-      "receivedDescription": "Vielen Dank für Ihre Bewerbung. Wir prüfen Ihr Konto und geben den Großhandelszugang in Kürze frei.",
-      "goToPortal": "Zum Portal"
-    },
-    "hiddenPrice": {
-      "signInForPricing": "Zur Preisanzeige anmelden",
-      "signInToOrder": "Zum Bestellen anmelden"
-    }
-  },
   "notFound": {
     "title": "Seite nicht gefunden",
     "description": "Die gesuchte Seite existiert nicht oder ist nicht mehr verfügbar.",
@@ -1054,5 +1082,124 @@
     "retry": "Erneut versuchen",
     "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "backToStore": "Zurück zum Shop"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Anmelden, um Preise zu sehen",
+      "description": "Dieser Shop zeigt Preise nur angemeldeten Kunden.",
+      "action": "Anmelden"
+    },
+    "register": {
+      "label": "Preise für registrierte Unternehmen",
+      "description": "Dieser Shop zeigt Preise Kunden, die für ein aktives Unternehmen einkaufen. Registrieren Sie Ihr Unternehmen oder prüfen Sie dessen Status, wenn Sie bereits eines haben.",
+      "action": "Zu Ihrem Unternehmen"
+    },
+    "company_only": {
+      "label": "Preise für Geschäftskunden",
+      "description": "Dieser Shop zeigt Preise Kunden, die für ein aktives Unternehmen einkaufen. Bitte wenden Sie sich an den Shop, um Zugang zu erhalten."
+    },
+    "approval": {
+      "label": "Preise nach Freigabe",
+      "description": "Ihr Unternehmen wartet auf die Freigabe durch den Shop. Danach sehen Sie Preise und können bestellen.",
+      "action": "Status Ihres Unternehmens ansehen"
+    },
+    "other": {
+      "label": "Preis nicht sichtbar",
+      "description": "Der Shop zeigt Ihnen diesen Preis nicht. Bitte wenden Sie sich an den Shop, um mehr zu erfahren."
+    },
+    "confirm_email": {
+      "label": "E-Mail bestätigen",
+      "description": "Öffnen Sie den Link in unserer E-Mail, um Ihre Adresse zu bestätigen, oder fordern Sie einen neuen an. Sie sehen Preise, sobald das erledigt und Ihr Unternehmen freigegeben ist."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Wird geladen…",
+    "title": "E-Mail bestätigen",
+    "description": "Bestätigen Sie mit der Schaltfläche, dass diese Adresse Ihnen gehört. Wenn Sie sich in diesem Shop nicht registriert haben, schließen Sie die Seite, und es passiert nichts.",
+    "confirm": "E-Mail bestätigen",
+    "confirming": "Wird bestätigt…",
+    "confirmedTitle": "Ihre E-Mail-Adresse ist bestätigt",
+    "confirmedDescription": "Wenn Sie ein Unternehmen registriert haben, sehen Sie auf seiner Seite, ob es jetzt einkaufen kann oder noch auf die Freigabe durch den Shop wartet.",
+    "confirmedSignedOutDescription": "Sie können sich jetzt in Ihrem Konto anmelden.",
+    "signIn": "Anmelden",
+    "invalidTitle": "Dieser Link funktioniert nicht mehr",
+    "invalidDescription": "Er wurde vielleicht schon verwendet, ist älter als 24 Stunden oder gehört zu einer Adresse, die Sie inzwischen geändert haben. Sie können einen neuen anfordern.",
+    "requestTitle": "E-Mail bestätigen",
+    "requestDescription": "Öffnen Sie den Link in der E-Mail, die wir Ihnen geschickt haben. Wenn Sie sie nicht finden, können Sie einen neuen anfordern.",
+    "email": "E-Mail",
+    "send": "Link anfordern",
+    "resend": "Link erneut anfordern",
+    "sending": "Wird gesendet…",
+    "requested": "Wenn {email} noch bestätigt werden muss, ist ein neuer Link unterwegs. Er gilt 24 Stunden.",
+    "tooMany": "Zu viele Versuche. Bitte versuchen Sie es in {minutes, plural, one {# Minute} other {# Minuten}} erneut.",
+    "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "goToAccount": "Zu meinem Konto",
+    "inboxTitle": "Prüfen Sie Ihr Postfach",
+    "changed": "Ihr Unternehmen kann erst wieder einkaufen, wenn Sie Ihre neue Adresse bestätigt haben. Fordern Sie dafür einen Link an.",
+    "signedUpDescription": "Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen. Melden Sie sich danach an.",
+    "signInRefused": "Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an.",
+    "companyWaits": "Wenn Sie unter {email} einen Link von uns erhalten haben, öffnen Sie ihn. Wenn nicht, fordern Sie einen an. Bis Sie Ihre Adresse bestätigen, kann Ihr Unternehmen nicht einkaufen, und Sie können niemanden einladen."
+  },
+  "businessRegistration": {
+    "metaDescription": "Sie kaufen für ein Unternehmen ein? Erstellen Sie Ihr Konto bei {store} und fügen Sie Ihr Unternehmen gleich hinzu.",
+    "description": "Erstellen Sie Ihr Konto und fügen Sie Ihr Unternehmen gleich hinzu.",
+    "personTitle": "Über Sie",
+    "companyTitle": "Über Ihr Unternehmen",
+    "submit": "Geschäftskonto erstellen",
+    "emailRefused": "Sie haben schon ein Konto? Dann können Sie Ihr Unternehmen dort hinzufügen.",
+    "inbox": "Ihr Konto ist angelegt und {company} ist registriert. Öffnen Sie den Link, den wir an {email} geschickt haben, um Ihre Adresse zu bestätigen, und melden Sie sich dann an."
+  },
+  "quickOrder": {
+    "title": "Schnellbestellung",
+    "description": "Viele Artikel auf einmal per SKU und Menge bestellen",
+    "sku": "SKU",
+    "quantity": "Menge",
+    "skuOfRow": "SKU, Zeile {row}",
+    "quantityOfRow": "Menge, Zeile {row}",
+    "skuPlaceholder": "SKU oder Produktname",
+    "searching": "Suche läuft…",
+    "noResults": "Keine Produkte gefunden",
+    "outOfStock": "Nicht auf Lager",
+    "addRow": "Zeile hinzufügen",
+    "removeRow": "Zeile {row} entfernen",
+    "addAll": "Alle in den Warenkorb",
+    "adding": "Wird hinzugefügt…",
+    "checking": "Wird geprüft…",
+    "pasteLabel": "Liste einfügen",
+    "pasteHint": "Kopieren Sie zwei Spalten aus einer Tabelle: die SKU und die Menge. Ein Artikel pro Zeile, höchstens {max} Artikel.",
+    "addToList": "Prüfen und zur Liste hinzufügen",
+    "rowsAdded": "{count, plural, one {# Artikel wurde in Ihren Warenkorb gelegt.} other {# Artikel wurden in Ihren Warenkorb gelegt.}}",
+    "rowsLeft": "{count, plural, one {# Artikel wurde nicht hinzugefügt. Der Grund steht daneben.} other {# Artikel wurden nicht hinzugefügt. Der Grund steht jeweils daneben.}}",
+    "rowsDropped": "{count, plural, one {# Artikel wurde ausgelassen.} other {# Artikel wurden ausgelassen.}} Eine Bestellung fasst {max}. Legen Sie zuerst diese in den Warenkorb und fügen Sie dann den Rest ein.",
+    "problems": {
+      "unknown": "Diese SKU gibt es nicht, oder sie ist nicht in Ihrem Katalog.",
+      "ambiguous": "Mehrere Produkte passen zu dieser SKU. Geben Sie sie erneut ein und wählen Sie eines aus der Liste.",
+      "failed": "Diese SKU konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+      "unavailable": "Dieser Artikel ist derzeit nicht verfügbar.",
+      "quantity": "Geben Sie die Menge als ganze Zahl ein.",
+      "orderAtLeast": "Bestellen Sie mindestens {quantity}.{held, plural, =0 {} other { In Ihrem Warenkorb sind bereits #.}}",
+      "orderEither": "Bestellen Sie {lower} oder {higher}.{held, plural, =0 {} other { In Ihrem Warenkorb sind bereits #.}}",
+      "notOffered": "Dieser Artikel wird nicht mehr verkauft, oder Sie können ihn nicht für das Unternehmen in Ihrem Warenkorb bestellen.",
+      "notAdded": "Wir konnten nicht bestätigen, dass dieser Artikel hinzugefügt wurde. Prüfen Sie Ihren Warenkorb, bevor Sie es erneut versuchen."
+    },
+    "companyOnly": {
+      "title": "Die Schnellbestellung ist für Firmeneinkäufer",
+      "description": "Sie können sie nutzen, sobald Sie für ein aktives Unternehmen einkaufen können."
+    }
+  },
+  "reorder": {
+    "action": "Alle Artikel erneut bestellen",
+    "adding": "Wird hinzugefügt…",
+    "hint": "Legt diese Artikel zu den heutigen Preisen in Ihren Warenkorb.",
+    "added": "{count, plural, one {# Artikel wurde in Ihren Warenkorb gelegt.} other {# Artikel wurden in Ihren Warenkorb gelegt.}}",
+    "notAdded": "{count, plural, one {# Artikel wurde nicht hinzugefügt:} other {# Artikel wurden nicht hinzugefügt:}}",
+    "problems": {
+      "gift_card": "Geschenkkarten brauchen eine Empfängerin oder einen Empfänger. Fügen Sie sie auf der Produktseite hinzu.",
+      "personalized": "Dieser Artikel wurde personalisiert. Fügen Sie ihn auf der Produktseite hinzu.",
+      "gone": "Dieser Artikel wird nicht mehr verkauft.",
+      "not_offered": "Dieser Artikel wird nicht mehr verkauft, oder Sie können ihn nicht für das Unternehmen in Ihrem Warenkorb bestellen.",
+      "refused": "Dieser Artikel kann in dieser Menge nicht hinzugefügt werden.",
+      "failed": "Wir konnten nicht bestätigen, dass dieser Artikel hinzugefügt wurde. Prüfen Sie Ihren Warenkorb, bevor Sie es erneut versuchen."
+    }
   }
 }

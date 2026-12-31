@@ -1,19 +1,25 @@
 "use client";
 
-import type { LineItem } from "@spree/sdk";
+import type { Cart, LineItem } from "@spree/sdk";
 import { useTranslations } from "next-intl";
 import { CartLineItemOptions } from "@/components/cart/CartLineItemOptions";
+import { CartLineProblems } from "@/components/cart/CartLineProblems";
 import { CartPrice } from "@/components/cart/CartPrice";
 import { CartQuantitySelector } from "@/components/cart/CartQuantitySelector";
 import { LineItemGiftCardDetails } from "@/components/gift-cards/LineItemGiftCardDetails";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import { ProductImage } from "@/components/ui/product-image";
+import type { QuantityRule } from "@/lib/quantity-rules";
 
 type CartPageLineItemProps = {
+  cart: Cart;
   item: LineItem;
   basePath: string;
   disabled: boolean;
-  onQuantityChange: (quantity: number) => void;
+  quantityRule?: QuantityRule;
+  /** Units of the same variant on the cart's other lines. */
+  alreadyInCart: number;
+  onQuantityChange: (quantity: number) => Promise<boolean>;
   onRemove: () => void;
 };
 
@@ -24,9 +30,12 @@ function unitCompareAt(item: LineItem): string | null {
 }
 
 export function CartPageLineItem({
+  cart,
   item,
   basePath,
   disabled,
+  quantityRule,
+  alreadyInCart,
   onQuantityChange,
   onRemove,
 }: CartPageLineItemProps) {
@@ -82,18 +91,21 @@ export function CartPageLineItem({
               </div>
             </div>
 
-            <div className="shrink-0 self-start text-right">
-              <p className="text-sm font-light text-muted-foreground">
-                {tc("total")}
-              </p>
-              <div className="mt-2 flex justify-end">
-                <CartPrice
-                  amount={item.total}
-                  compareAtAmount={item.compare_at_amount}
-                  currency={item.currency}
-                />
+            {/* Spree sends no amounts to a buyer it hides prices from. */}
+            {item.total != null && (
+              <div className="shrink-0 self-start text-right">
+                <p className="text-sm font-light text-muted-foreground">
+                  {tc("total")}
+                </p>
+                <div className="mt-2 flex justify-end">
+                  <CartPrice
+                    amount={item.total}
+                    compareAtAmount={item.compare_at_amount}
+                    currency={item.currency}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="mt-auto flex flex-wrap items-end gap-x-5 gap-y-4 pt-6">
@@ -101,6 +113,8 @@ export function CartPageLineItem({
               quantity={item.quantity}
               onQuantityChange={onQuantityChange}
               disabled={disabled}
+              rule={quantityRule}
+              alreadyInCart={alreadyInCart}
             />
             <button
               type="button"
@@ -111,6 +125,11 @@ export function CartPageLineItem({
             >
               {tc("remove")}
             </button>
+            <CartLineProblems
+              cart={cart}
+              lineItemId={item.id}
+              ruleShown={quantityRule !== undefined}
+            />
           </div>
         </div>
       </div>

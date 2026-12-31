@@ -204,6 +204,38 @@ end
 product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
 store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
 puts "OK: #{product.slug} (#{product.variants.count} variants)"
+
+# Order minimums and multiples: S is sold from 48 in steps of 24, M freely.
+product = store.products.find_or_initialize_by(slug: 'e2e-case-pack-tee')
+product.assign_attributes(name: 'E2E Case-Pack Tee', status: 'active', description: 'A product with an order minimum and multiple.')
+product.save!
+product.option_types = [size]
+{ 'S' => [48, 24], 'M' => [nil, nil] }.each do |size_label, (minimum, multiple)|
+  variant = product.variants.find_or_initialize_by(sku: "E2E-CASE-PACK-#{size_label}")
+  variant.option_values = [sizes.fetch(size_label)]
+  variant.assign_attributes(minimum_order_quantity: minimum, order_multiple: multiple)
+  variant.set_price('USD', 20)
+  variant.save!
+  stock_item = variant.stock_items.find_or_create_by!(stock_location: location)
+  stock_item.update!(backorderable: false)
+  stock_item.set_count_on_hand(1000)
+end
+product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+puts "OK: #{product.slug} (#{product.variants.count} variants)"
+
+# An order minimum: the customers of one group must order for at least $100. The
+# catalog lists no products, so they still see the whole store.
+customer = store.customers.find_or_initialize_by(email: 'e2e-order-minimum@example.com')
+customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Mina', last_name: 'Minimum')
+customer.save!
+group = store.customer_groups.find_or_create_by!(name: 'E2E Order Minimum')
+group.customer_group_users.find_or_create_by!(customer: customer)
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Order Minimum')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: group)
+catalog.order_minimums.find_or_initialize_by(currency: 'USD').update!(amount: 100)
+puts "OK: order minimum for #{customer.email}"
 RUBY
 
 # A basket holding goods from more than one seller completes into an order
@@ -444,6 +476,21 @@ company.invitations.destroy_all
   store.customers.find_by(email: email)&.destroy!
   company.invitations.create!(email: email, role: company.buyer_role, token: "e2e-company-invitation-#{attempt}")
 end
+
+# A buyer in two companies, who chooses which one a cart is for. Each company
+# has an address of its own, so a spec can tell whose are offered.
+chooser = person.call('e2e-company-chooser@example.com', 'Cleo', 'Chooser')
+bakery = node.call('E2E Bakery', 'company')
+cafe = node.call('E2E Cafe', 'company')
+[[bakery, '1 Oven Street'], [cafe, '2 Espresso Lane']].each do |bought_for, street|
+  bought_for.memberships.find_or_initialize_by(customer: chooser).update!(role: bought_for.buyer_role)
+  next if bought_for.addresses.exists?(address1: street)
+
+  bought_for.addresses.create!(
+    first_name: 'Goods', last_name: 'Entrance', address1: street, city: 'New York',
+    postal_code: '10001', phone: '555-555-0100', country_code: 'US', state_code: 'NY'
+  )
+end
 puts "OK: #{company.name} (#{company.memberships.count} members, #{company.invitations.count} invitations)"
 RUBY
 )
@@ -451,6 +498,96 @@ printf '%s\n' "$company_output"
 company_roles=false
 if printf '%s\n' "$company_output" | grep -q '^OK: E2E Acme'; then
   company_roles=true
+fi
+
+# Price breaks for the buyers of E2E Acme: a unit costs $20, $18 from 24 and $16
+# from 48. S is sold in any quantity, M from 36. Spree sends the breaks from
+# 6.2; on an older image their spec skips itself. The catalog lists no products,
+# so the company still sees the whole store.
+echo "==> Creating price breaks for a company"
+price_breaks_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless defined?(Spree::PriceBreak)
+  puts 'SKIPPED: this Spree does not send price breaks'
+  exit
+end
+
+store = Spree::Store.default
+size = Spree::OptionType.for_store(store).find_by!(name: 'size')
+location = Spree::StockLocation.order_default.first
+
+product = store.products.find_or_initialize_by(slug: 'e2e-price-break-tee')
+product.assign_attributes(name: 'E2E Price-Break Tee', status: 'active', description: 'A product that costs a company less in larger quantities.')
+product.save!
+product.option_types = [size]
+{ 'S' => nil, 'M' => 36 }.each do |size_label, minimum|
+  variant = product.variants.find_or_initialize_by(sku: "E2E-PRICE-BREAK-#{size_label}")
+  variant.option_values = [size.option_values.find_by!(name: size_label.downcase)]
+  variant.minimum_order_quantity = minimum
+  variant.set_price('USD', 20)
+  variant.save!
+  stock_item = variant.stock_items.find_or_create_by!(stock_location: location)
+  stock_item.update!(backorderable: false)
+  stock_item.set_count_on_hand(1000)
+end
+product.variants.reject { |variant| variant.option_values.any? }.each(&:destroy!)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+
+company = Spree::Company.find_by!(store: store, name: 'E2E Acme')
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Acme')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: company)
+price_list = Spree::PriceList.find_or_create_by!(store: store, catalog: catalog, name: 'E2E Acme') { |list| list.status = 'active' }
+product.variants.reload.each do |variant|
+  { 24 => 18, 48 => 16 }.each do |min_quantity, amount|
+    Spree::Price.find_or_initialize_by(variant: variant, currency: 'USD', price_list: price_list, min_quantity: min_quantity).update!(amount: amount)
+  end
+end
+puts "OK: price breaks for #{company.name} (#{product.slug})"
+RUBY
+)
+printf '%s\n' "$price_breaks_output"
+price_breaks=false
+if printf '%s\n' "$price_breaks_output" | grep -q '^OK: price breaks'; then
+  price_breaks=true
+fi
+
+# Customers register companies themselves only where the store lets them, a
+# setting Spree has from 6.2. An older image leaves it, and the spec skips itself.
+echo "==> Letting customers register companies"
+registration_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+unless store.respond_to?(:preferred_company_registration=)
+  puts 'SKIPPED: this Spree has no company registration setting'
+  exit
+end
+
+store.update!(preferred_company_registration: true, preferred_auto_approve_companies: false)
+definition = Spree::CustomFieldDefinition.find_or_initialize_by(store: store, resource_type: 'Spree::Company', namespace: 'e2e', key: 'industry')
+definition.assign_attributes(label: 'Industry', storefront_visible: true, storefront_writable: true, validations: { required: true })
+definition.field_type = 'short_text' if definition.new_record?
+definition.save!
+puts "OK: company registration (#{definition.label})"
+RUBY
+)
+printf '%s\n' "$registration_output"
+company_registration=false
+if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; then
+  company_registration=true
+fi
+
+# The cart looks up order minimums by variant id, which Spree does from 6.2. On
+# an older image the cart half of the spec skips itself.
+echo "==> Checking for products by id"
+quantity_rules_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+controller = Spree::Api::V3::Store::ProductsController
+supported = controller.method_defined?(:requested_ids) || controller.private_method_defined?(:requested_ids)
+puts supported ? 'OK: products by id' : 'SKIPPED: this Spree does not look up products by id'
+RUBY
+)
+printf '%s\n' "$quantity_rules_output"
+cart_quantity_rules=false
+if printf '%s\n' "$quantity_rules_output" | grep -q '^OK: products by id'; then
+  cart_quantity_rules=true
 fi
 
 echo "==> Creating publishable API key bound to a public channel"
@@ -483,6 +620,9 @@ SPREE_PUBLISHABLE_KEY=$publishable_key
 STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
 SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
+E2E_COMPANY_REGISTRATION=$company_registration
+E2E_CART_QUANTITY_RULES=$cart_quantity_rules
+E2E_PRICE_BREAKS=$price_breaks
 EOF
 
 echo

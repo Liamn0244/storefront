@@ -44,7 +44,6 @@
     "openSearch": "Ouvrir la recherche",
     "closeSearch": "Fermer la recherche",
     "myAccount": "Mon compte",
-    "wholesale": "Vente en gros",
     "sellers": "Vendeurs",
     "search": "Rechercher",
     "cart": "Panier",
@@ -101,7 +100,6 @@
     "poweredBy": "Propulse par",
     "resources": "Ressources",
     "copyright": "© {year} {storeName}. Propulse par Spree Commerce.",
-    "wholesale": "Professionnels & vente en gros",
     "sellers": "Vendeurs"
   },
   "home": {
@@ -119,18 +117,7 @@
     "noCategories": "Aucune catégorie en vedette pour le moment",
     "noCategoriesDescription": "Parcourez tous les produits pendant la préparation de cette sélection.",
     "categoriesLoadFailed": "Les catégories en vedette n'ont pas pu être chargées",
-    "categoriesLoadFailedDescription": "Les catégories en vedette sont indisponibles pour le moment. Veuillez réessayer plus tard.",
-    "wholesaleBadge": "Professionnels & vente en gros",
-    "wholesaleTitle": "Vous achetez pour votre entreprise ?",
-    "wholesaleDescription": "Les acheteurs professionnels approuvés bénéficient de tarifs de gros sur l'ensemble du catalogue, de la commande rapide en volume par SKU et de leur propre historique de commandes. Postulez une seule fois — nous examinerons votre demande et activerons votre compte.",
-    "wholesaleCtaPrimary": "Accéder au portail grossiste",
-    "wholesaleCtaSecondary": "Demander un compte",
-    "wholesaleBenefitPricingTitle": "Tarifs professionnels",
-    "wholesaleBenefitPricingDescription": "Vos tarifs négociés appliqués automatiquement sur l'ensemble du catalogue.",
-    "wholesaleBenefitQuickOrderTitle": "Commande rapide en volume",
-    "wholesaleBenefitQuickOrderDescription": "Saisissez des SKU et des quantités pour composer une grande commande en quelques secondes.",
-    "wholesaleBenefitOrdersTitle": "Historique des commandes",
-    "wholesaleBenefitOrdersDescription": "Consultez vos commandes passées et recommandez vos références habituelles en quelques clics."
+    "categoriesLoadFailedDescription": "Les catégories en vedette sont indisponibles pour le moment. Veuillez réessayer plus tard."
   },
   "cart": {
     "cart": "Panier",
@@ -149,12 +136,40 @@
     "giftCard": "Carte cadeau",
     "storeCredit": "Credit boutique",
     "amountDue": "Montant du",
+    "belowOrderMinimum": "Ajoutez encore {shortfall} pour atteindre le montant minimum de commande de {minimum}.",
     "addedToCart": "Ajouté à votre panier",
     "failedToAddItem": "Impossible d'ajouter cet article a votre panier. Veuillez reessayer.",
     "failedToUpdateItem": "Impossible de mettre a jour votre panier. Veuillez reessayer.",
     "failedToRemoveItem": "Impossible de retirer cet article de votre panier. Veuillez reessayer.",
     "loadingCart": "Chargement du panier...",
     "secureCheckout": "Paiement sécurisé"
+  },
+  "quantityRules": {
+    "minimum": "Commande minimale : {minimum, number}",
+    "multiple": "Vendu par multiples de {multiple, number}",
+    "minimumAndMultiple": "Commande minimale : {minimum, number}, puis par paliers de {multiple, number}",
+    "inCart": "Votre panier en contient déjà {count, number}, qui comptent aussi.",
+    "corrected": "La quantité {typed, number} ne peut pas être commandée. Nous l'avons remplacée par {used, number}.",
+    "chooseOne": "La quantité {quantity, number} ne peut pas être commandée. Choisissez {higher, number} ou supprimez l'article.",
+    "chooseBetween": "La quantité {quantity, number} ne peut pas être commandée. Choisissez {lower, number} ou {higher, number}."
+  },
+  "priceBreaks": {
+    "title": "Prix selon la quantité",
+    "from": "{quantity, number}+",
+    "each": "{price} l’unité",
+    "inline": "{quantity, number}+ {price}",
+    "inCart": "Tient compte des {count, number} déjà dans votre panier."
+  },
+  "buyingFor": {
+    "title": "Achat pour",
+    "description": "Détermine les prix, les adresses et les conditions de cette commande",
+    "myself": "Moi-même",
+    "choose": "Choisissez une entreprise",
+    "undecided": "Cette boutique vend aux entreprises. Choisissez pour laquelle des vôtres est cet achat.",
+    "lost": "Vous ne pouvez plus acheter pour {company}. Choisissez pour qui est cet achat.",
+    "unavailable": "Vous ne pouvez plus acheter pour cette entreprise. Choisissez une autre option.",
+    "failed": "Impossible de changer pour qui est cet achat. Veuillez réessayer.",
+    "changedElsewhere": "Le destinataire de cet achat a été modifié dans un autre onglet. Vérifiez les prix et l'adresse avant de passer commande."
   },
   "products": {
     "allProducts": "Tous les produits",
@@ -352,7 +367,29 @@
     "iAgreeToThe": "J'accepte les",
     "policySeparatorComma": ", ",
     "policySeparatorAnd": " et ",
-    "deliveryDescription": "Saisissez vos informations de livraison pour voir les modes disponibles."
+    "deliveryDescription": "Saisissez vos informations de livraison pour voir les modes disponibles.",
+    "company": {
+      "register": {
+        "title": "Cette boutique vend aux entreprises",
+        "description": "Pour passer cette commande, vous devez acheter pour une entreprise active. Inscrivez votre entreprise, ou consultez son statut si vous en avez déjà une. Votre panier est conservé."
+      },
+      "company_only": {
+        "title": "Cette boutique vend aux entreprises",
+        "description": "Pour passer cette commande, vous devez acheter pour une entreprise active. Contactez la boutique pour y avoir accès."
+      },
+      "approval": {
+        "title": "Votre entreprise est en attente d'approbation",
+        "description": "Vous pourrez passer cette commande dès que la boutique aura approuvé votre entreprise. Votre panier est conservé."
+      },
+      "selection": {
+        "title": "Cette commande doit indiquer une entreprise",
+        "description": "Vous achetez pour plusieurs entreprises. Choisissez sous « Achat pour » celle que concerne cette commande. Votre panier est conservé."
+      },
+      "confirm_email": {
+        "title": "Confirmez votre adresse e-mail",
+        "description": "Votre entreprise ne peut pas commander tant que vous n'avez pas confirmé votre adresse e-mail. Ouvrez le lien que nous vous avons envoyé ou demandez-en un nouveau. Votre panier reste tel quel."
+      }
+    }
   },
   "customFields": {
     "optionalField": "{label} (facultatif)",
@@ -364,7 +401,8 @@
     "invalidDate": "Saisissez une date valide.",
     "invalidDateTime": "Saisissez une date et une heure valides.",
     "loadFailed": "Impossible de charger certains champs de ce formulaire.",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "required": "Ce champ est obligatoire."
   },
   "address": {
     "firstName": "Prenom",
@@ -401,6 +439,7 @@
   "account": {
     "myAccount": "Mon compte",
     "signInDescription": "Connectez-vous pour acceder a votre compte et a votre historique de commandes.",
+    "signInRequired": "Connectez-vous pour voir les produits et les prix de cette boutique.",
     "email": "E-mail",
     "password": "Mot de passe",
     "signIn": "Se connecter",
@@ -782,7 +821,10 @@
       "forbidden": "Votre rôle ne permet pas cette action. Il a peut-être changé depuis l'ouverture de la page.",
       "not_found": "Cet élément n'existe plus. Quelqu'un l'a peut-être déjà modifié.",
       "invalid": "Enregistrement impossible. Vérifiez les informations saisies.",
-      "error": "Une erreur est survenue. Veuillez réessayer."
+      "error": "Une erreur est survenue. Veuillez réessayer.",
+      "registration_closed": "Cette boutique n'accepte pas d'inscriptions d'entreprises pour le moment.",
+      "too_many": "Trop de tentatives. Patientez une minute, puis réessayez.",
+      "email_unconfirmed": "Confirmez d'abord votre adresse e-mail. Vous pourrez ensuite inviter vos collègues."
     },
     "problems": {
       "forbidden": {
@@ -796,6 +838,75 @@
       "error": {
         "title": "Impossible de charger cette entreprise",
         "description": "Une erreur est survenue de notre côté. Rechargez la page dans un instant."
+      }
+    },
+    "cannotBuy": "Votre rôle ne permet pas d'acheter pour cette entreprise.",
+    "register": {
+      "promptTitle": "Vous achetez pour une entreprise ?",
+      "promptDescription": "Inscrivez votre entreprise pour acheter en son nom et inviter vos collègues.",
+      "title": "Inscrire votre entreprise",
+      "description": "Pour commencer, parlez-nous de votre entreprise.",
+      "name": "Nom de l'entreprise",
+      "submit": "Inscrire l'entreprise",
+      "submitting": "Inscription…",
+      "closedTitle": "L'inscription d'entreprises n'est pas ouverte",
+      "closedDescription": "Cette boutique ne permet pas aux clients d'inscrire une entreprise. Si vous achetez pour une entreprise, contactez la boutique.",
+      "backToAccount": "Retour à votre compte"
+    },
+    "status": {
+      "contactStore": "Contacter la boutique",
+      "labels": {
+        "pending": "En attente d'approbation",
+        "suspended": "Suspendue",
+        "denied": "Non approuvée",
+        "closed": "Fermée"
+      },
+      "pending": {
+        "title": "{company} est en attente d'approbation",
+        "description": "La boutique vérifie chaque nouvelle entreprise avant qu'elle puisse acheter. D'ici là, vous ne pouvez pas acheter pour {company}.",
+        "nextTitle": "Et ensuite",
+        "next": "Quand la boutique approuve l'entreprise, la personne qui l'a inscrite reçoit un e-mail. Vous pouvez consulter le statut sur cette page à tout moment.",
+        "meanwhileTitle": "Ce que vous pouvez déjà faire",
+        "addAddresses": "Ajouter les adresses de l'entreprise",
+        "inviteColleagues": "Inviter vos collègues"
+      },
+      "suspended": {
+        "title": "{company} est suspendue",
+        "description": "Personne ne peut acheter pour elle pour le moment. Ses commandes, adresses et membres sont toujours là. Contactez la boutique pour en connaître la raison."
+      },
+      "denied": {
+        "title": "{company} n'a pas été approuvée",
+        "description": "La boutique a décidé de ne pas approuver cette entreprise : personne ne peut acheter pour elle. Si vous pensez qu'il s'agit d'une erreur, contactez la boutique."
+      },
+      "closed": {
+        "title": "{company} est fermée",
+        "description": "La boutique a fermé le compte de cette entreprise : personne ne peut acheter pour elle. Ses anciennes commandes sont toujours là. Contactez la boutique si vous en avez de nouveau besoin."
+      },
+      "parent": {
+        "title": "Vous ne pouvez pas acheter pour {company} pour le moment",
+        "pending": "Elle fait partie de {parent}, qui attend l'approbation de la boutique.",
+        "suspended": "Elle fait partie de {parent}, qui est suspendue. Contactez la boutique pour en connaître la raison.",
+        "denied": "Elle fait partie de {parent}, que la boutique n'a pas approuvée. Si vous pensez qu'il s'agit d'une erreur, contactez la boutique.",
+        "closed": "Elle fait partie de {parent}, dont la boutique a fermé le compte. Contactez la boutique si vous en avez de nouveau besoin."
+      }
+    },
+    "benefits": {
+      "title": "Une fois votre entreprise en place, vous profitez de :",
+      "pricing": {
+        "title": "Tarifs de gros",
+        "description": "Les prix de votre entreprise, dans toute la boutique."
+      },
+      "quickOrder": {
+        "title": "Commande rapide",
+        "description": "Ajoutez de nombreux articles d'un coup grâce à leur SKU."
+      },
+      "team": {
+        "title": "Un compte pour votre équipe",
+        "description": "Invitez vos collègues et décidez de ce que chacun peut faire."
+      },
+      "orders": {
+        "title": "Tout au même endroit",
+        "description": "Partagez les adresses de votre entreprise et retrouvez toutes ses commandes."
       }
     }
   },
@@ -887,89 +998,6 @@
     "or": "ou",
     "totalChanged": "Votre livraison ou votre total a changé après son affichage, aucun montant n'a donc été débité. Fermez la fenêtre de paiement et repassez commande pour voir le nouveau total."
   },
-  "wholesale": {
-    "portalTitle": "Portail grossiste",
-    "portalName": "Portail grossiste",
-    "badge": "Vente en gros",
-    "nav": {
-      "catalog": "Catalogue",
-      "quickOrder": "Commande rapide",
-      "cart": "Panier",
-      "backToStore": "Retour à la boutique",
-      "signOut": "Se déconnecter",
-      "signIn": "Se connecter"
-    },
-    "signInWall": {
-      "title": "Tarifs professionnels pour les acheteurs approuvés",
-      "description": "Connectez-vous à votre compte grossiste pour parcourir l'ensemble du catalogue à vos tarifs professionnels négociés et passer des commandes en volume.",
-      "gatedNotice": "Ce portail est réservé aux acheteurs en gros approuvés. Les prix et les produits sont visibles après votre connexion.",
-      "noAccount": "Vous n'avez pas de compte grossiste ?",
-      "applyLink": "Demander un accès",
-      "formTitle": "Se connecter",
-      "formDescription": "Utilisez l'e-mail et le mot de passe de votre compte grossiste.",
-      "submit": "Se connecter"
-    },
-    "pending": {
-      "title": "Votre demande est en cours d'examen",
-      "description": "Merci pour votre demande. Votre compte est créé, mais l'accès grossiste est encore en attente d'approbation.",
-      "nameLabel": "Nom",
-      "emailLabel": "E-mail",
-      "whatNext": "Notre équipe examine les nouvelles demandes de grossistes et active les tarifs professionnels après approbation. Vous pourrez vous connecter ici dès que votre compte sera activé.",
-      "support": "Des questions ? Contactez wholesale@example.com"
-    },
-    "plp": {
-      "title": "Catalogue grossiste",
-      "subtitle": "Vos tarifs professionnels sont appliqués automatiquement au paiement.",
-      "empty": "Aucun produit n'est encore disponible dans le catalogue grossiste.",
-      "noMatchingProducts": "Aucun produit ne correspond à \"{query}\".",
-      "tradePriceNote": "Tous les prix du catalogue affichés sont des tarifs professionnels, applicables aux commandes de {min}+ par article."
-    },
-    "pdp": {
-      "tradePriceHint": "Le tarif professionnel s'applique aux commandes de {min}+"
-    },
-    "cart": {
-      "title": "Panier grossiste",
-      "emptyDescription": "Ajoutez des produits du catalogue ou utilisez la commande rapide pour commencer.",
-      "browseCatalog": "Parcourir le catalogue",
-      "unlockNudge": "Ajoutez {count} de plus pour débloquer les tarifs professionnels",
-      "tradePriceApplied": "Tarif professionnel appliqué"
-    },
-    "quickOrder": {
-      "title": "Commande rapide",
-      "subtitle": "Saisissez des SKU et des quantités pour ajouter plusieurs produits à votre panier en une seule fois.",
-      "skuHeader": "SKU",
-      "qtyHeader": "Qté",
-      "actionsHeader": "Actions",
-      "skuPlaceholder": "Saisissez un SKU",
-      "addRow": "Ajouter une ligne",
-      "removeRow": "Supprimer la ligne",
-      "addAll": "Tout ajouter au panier",
-      "adding": "Ajout…",
-      "added": "{name} ajouté",
-      "skuNotFound": "Aucun produit trouvé pour ce SKU.",
-      "notPurchasable": "Cet article n'est pas disponible à l'achat.",
-      "addFailed": "Impossible d'ajouter cet article. Veuillez réessayer.",
-      "searching": "Recherche…",
-      "noResults": "Aucun produit trouvé"
-    },
-    "apply": {
-      "title": "Demander un accès grossiste",
-      "description": "Parlez-nous de votre entreprise. Nous examinerons votre demande et activerons les tarifs professionnels après approbation.",
-      "companyLabel": "Nom de l'entreprise",
-      "companyPlaceholder": "Acme Trading Co.",
-      "phoneLabel": "Téléphone",
-      "phonePlaceholder": "+1 (555) 000-0000",
-      "submit": "Envoyer la demande",
-      "alreadyMember": "Vous avez déjà un compte grossiste ?",
-      "receivedTitle": "Demande reçue",
-      "receivedDescription": "Merci pour votre demande. Nous examinerons votre compte et approuverons l'accès grossiste sous peu.",
-      "goToPortal": "Accéder au portail"
-    },
-    "hiddenPrice": {
-      "signInForPricing": "Connectez-vous pour voir les prix",
-      "signInToOrder": "Connectez-vous pour commander"
-    }
-  },
   "notFound": {
     "title": "Page introuvable",
     "description": "La page que vous recherchez n'existe pas ou n'est plus disponible.",
@@ -1054,5 +1082,124 @@
     "retry": "Réessayer",
     "genericError": "Un problème est survenu. Veuillez réessayer.",
     "backToStore": "Retour à la boutique"
+  },
+  "hiddenPrices": {
+    "sign_in": {
+      "label": "Connectez-vous pour voir les prix",
+      "description": "Cette boutique affiche les prix aux clients connectés.",
+      "action": "Se connecter"
+    },
+    "register": {
+      "label": "Prix pour les entreprises inscrites",
+      "description": "Cette boutique affiche les prix aux clients qui achètent pour une entreprise active. Inscrivez votre entreprise, ou consultez son statut si vous en avez déjà une.",
+      "action": "Accéder à votre entreprise"
+    },
+    "company_only": {
+      "label": "Prix pour les clients professionnels",
+      "description": "Cette boutique affiche les prix aux clients qui achètent pour une entreprise active. Contactez la boutique pour y avoir accès."
+    },
+    "approval": {
+      "label": "Prix après approbation",
+      "description": "Votre entreprise attend l'approbation de la boutique. Vous verrez les prix et pourrez commander dès qu'elle sera approuvée.",
+      "action": "Voir le statut de votre entreprise"
+    },
+    "other": {
+      "label": "Prix non affiché",
+      "description": "La boutique ne vous affiche pas ce prix. Contactez la boutique pour en savoir plus."
+    },
+    "confirm_email": {
+      "label": "Confirmez votre e-mail",
+      "description": "Ouvrez le lien reçu par e-mail pour confirmer votre adresse, ou demandez-en un nouveau. Vous verrez les prix une fois cela fait et votre entreprise approuvée."
+    }
+  },
+  "emailConfirmation": {
+    "loading": "Chargement…",
+    "title": "Confirmez votre adresse e-mail",
+    "description": "Appuyez sur le bouton pour confirmer que cette adresse est la vôtre. Si vous ne vous êtes pas inscrit dans cette boutique, fermez cette page et rien ne se passera.",
+    "confirm": "Confirmer l'e-mail",
+    "confirming": "Confirmation…",
+    "confirmedTitle": "Votre adresse e-mail est confirmée",
+    "confirmedDescription": "Si vous avez inscrit une entreprise, sa page indique si elle peut acheter dès maintenant ou si elle attend encore l'approbation de la boutique.",
+    "confirmedSignedOutDescription": "Vous pouvez maintenant vous connecter à votre compte.",
+    "signIn": "Se connecter",
+    "invalidTitle": "Ce lien ne fonctionne plus",
+    "invalidDescription": "Il a peut-être déjà été utilisé, date de plus de 24 heures ou correspond à une adresse que vous avez changée depuis. Vous pouvez en demander un nouveau.",
+    "requestTitle": "Confirmez votre adresse e-mail",
+    "requestDescription": "Ouvrez le lien de l'e-mail que nous vous avons envoyé. Si vous ne le trouvez pas, vous pouvez en demander un nouveau.",
+    "email": "E-mail",
+    "send": "M'envoyer un lien",
+    "resend": "Renvoyer le lien",
+    "sending": "Envoi…",
+    "requested": "Si {email} doit encore être confirmée, un nouveau lien est en route. Il est valable 24 heures.",
+    "tooMany": "Trop de tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+    "failed": "Une erreur est survenue. Veuillez réessayer.",
+    "goToAccount": "Aller à mon compte",
+    "inboxTitle": "Consultez votre boîte de réception",
+    "changed": "Votre entreprise ne peut pas acheter tant que vous n'avez pas confirmé votre nouvelle adresse. Demandez un lien pour la confirmer.",
+    "signedUpDescription": "Ouvrez le lien envoyé à {email} pour confirmer votre adresse. Connectez-vous ensuite.",
+    "signInRefused": "Confirmez votre adresse e-mail avant de vous connecter. Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un.",
+    "companyWaits": "Si vous avez reçu un lien de notre part à {email}, ouvrez-le. Sinon, demandez-en un. Tant que vous n'avez pas confirmé votre adresse, votre entreprise ne peut pas acheter et vous ne pouvez pas inviter de collègues."
+  },
+  "businessRegistration": {
+    "metaDescription": "Vous achetez pour une entreprise ? Créez votre compte chez {store} et ajoutez votre entreprise en une seule fois.",
+    "description": "Créez votre compte et ajoutez votre entreprise en une seule fois.",
+    "personTitle": "À propos de vous",
+    "companyTitle": "À propos de votre entreprise",
+    "submit": "Créer un compte professionnel",
+    "emailRefused": "Vous avez déjà un compte ? Vous pouvez y ajouter votre entreprise.",
+    "inbox": "Votre compte est créé et {company} est inscrite. Ouvrez le lien envoyé à {email} pour confirmer votre adresse, puis connectez-vous."
+  },
+  "quickOrder": {
+    "title": "Commande rapide",
+    "description": "Commandez de nombreux articles à la fois par SKU et quantité",
+    "sku": "SKU",
+    "quantity": "Qté",
+    "skuOfRow": "SKU, ligne {row}",
+    "quantityOfRow": "Quantité, ligne {row}",
+    "skuPlaceholder": "SKU ou nom du produit",
+    "searching": "Recherche…",
+    "noResults": "Aucun produit trouvé",
+    "outOfStock": "En rupture de stock",
+    "addRow": "Ajouter une ligne",
+    "removeRow": "Supprimer la ligne {row}",
+    "addAll": "Tout ajouter au panier",
+    "adding": "Ajout…",
+    "checking": "Vérification…",
+    "pasteLabel": "Coller une liste",
+    "pasteHint": "Copiez deux colonnes d'un tableur : le SKU et la quantité. Un article par ligne, jusqu'à {max} articles.",
+    "addToList": "Vérifier et ajouter à la liste",
+    "rowsAdded": "{count, plural, one {# article a été ajouté à votre panier.} other {# articles ont été ajoutés à votre panier.}}",
+    "rowsLeft": "{count, plural, one {# article n'a pas été ajouté. La raison est indiquée à côté.} other {# articles n'ont pas été ajoutés. La raison est indiquée à côté de chacun.}}",
+    "rowsDropped": "{count, plural, one {# article a été laissé de côté.} other {# articles ont été laissés de côté.}} Une commande peut en contenir {max}. Ajoutez d'abord ceux-ci au panier, puis collez le reste.",
+    "problems": {
+      "unknown": "Ce SKU n'existe pas ou ne fait pas partie de votre catalogue.",
+      "ambiguous": "Plusieurs produits correspondent à ce SKU. Saisissez-le à nouveau et choisissez-en un dans la liste.",
+      "failed": "Nous n'avons pas pu vérifier ce SKU. Veuillez réessayer.",
+      "unavailable": "Cet article n'est pas disponible pour le moment.",
+      "quantity": "Saisissez la quantité sous forme de nombre entier.",
+      "orderAtLeast": "Commandez au moins {quantity}.{held, plural, =0 {} other { Votre panier en contient déjà #.}}",
+      "orderEither": "Commandez {lower} ou {higher}.{held, plural, =0 {} other { Votre panier en contient déjà #.}}",
+      "notOffered": "Cet article n'est plus vendu, ou vous ne pouvez pas le commander pour l'entreprise de votre panier.",
+      "notAdded": "Nous n'avons pas pu confirmer l'ajout de cet article. Vérifiez votre panier avant de réessayer."
+    },
+    "companyOnly": {
+      "title": "La commande rapide est réservée aux acheteurs d'entreprise",
+      "description": "Vous pourrez l'utiliser dès que vous pourrez acheter pour une entreprise active."
+    }
+  },
+  "reorder": {
+    "action": "Commander à nouveau tous les articles",
+    "adding": "Ajout…",
+    "hint": "Ajoute ces articles à votre panier aux prix du jour.",
+    "added": "{count, plural, one {# article a été ajouté à votre panier.} other {# articles ont été ajoutés à votre panier.}}",
+    "notAdded": "{count, plural, one {# article n'a pas été ajouté :} other {# articles n'ont pas été ajoutés :}}",
+    "problems": {
+      "gift_card": "Une carte cadeau a besoin d'un destinataire. Ajoutez-la depuis sa page produit.",
+      "personalized": "Cet article était personnalisé. Ajoutez-le depuis sa page produit.",
+      "gone": "Cet article n'est plus vendu.",
+      "not_offered": "Cet article n'est plus vendu, ou vous ne pouvez pas le commander pour l'entreprise de votre panier.",
+      "refused": "Cet article ne peut pas être ajouté dans cette quantité.",
+      "failed": "Nous n'avons pas pu confirmer l'ajout de cet article. Vérifiez votre panier avant de réessayer."
+    }
   }
 }

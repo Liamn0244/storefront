@@ -1,10 +1,16 @@
 "use client";
 
 import type { Product, Seller, Variant } from "@spree/sdk";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useState,
+} from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
+import { QuantityRuleNote } from "@/components/cart/QuantityRuleNote";
 import {
   EMPTY_RECIPIENT_DRAFT,
   GiftCardRecipientFields,
@@ -12,17 +18,26 @@ import {
   recipientFromDraft,
 } from "@/components/gift-cards/GiftCardRecipientFields";
 import { IntentLink } from "@/components/navigation/IntentLink";
+import { HiddenPriceNotice } from "@/components/products/HiddenPriceNotice";
 import { HiddenPricePrompt } from "@/components/products/HiddenPricePrompt";
 import { MediaGallery } from "@/components/products/MediaGallery";
+import { PriceBreakTable } from "@/components/products/PriceBreakTable";
 import { ProductCustomFields } from "@/components/products/ProductCustomFields";
 import { VariantPicker } from "@/components/products/VariantPicker";
 import { Button } from "@/components/ui/button";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { useCart } from "@/contexts/CartContext";
-import { useHiddenPricing } from "@/contexts/HiddenPricingContext";
 import { useStore } from "@/contexts/StoreContext";
 import { useFormatMoney } from "@/hooks/useFormatMoney";
+import type { QuantityCorrection } from "@/hooks/useQuantityInput";
 import { track } from "@/lib/analytics";
+import { orderableBreaks } from "@/lib/price-breaks";
+import {
+  isRestricted,
+  quantityAtLeast,
+  quantityInCart,
+  quantityRule,
+} from "@/lib/quantity-rules";
 import { cn } from "@/lib/utils";
 import { initialVariant, strikethroughAmount } from "@/lib/utils/price";
 
@@ -36,15 +51,12 @@ interface ProductDetailsProps {
    * the server page keys this component by it.
    */
   initialVariantId?: string | null;
+  /** The company the price breaks are for; null when it is not known. */
+  priceBreaksCompanyId?: string | null;
   /** The breadcrumb trail, rendered above the gallery. */
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
-  /**
-   * Whether the wishlist heart shows. The wishlist belongs to the storefront
-   * channel, so the wholesale portal turns it off.
-   */
-  showWishlist?: boolean;
 }
 
 export function ProductDetails({
@@ -52,20 +64,18 @@ export function ProductDetails({
   basePath,
   seller,
   initialVariantId,
+  priceBreaksCompanyId = null,
   breadcrumbs,
   relatedProducts,
-  showWishlist = true,
 }: ProductDetailsProps) {
-  const { addItem } = useCart();
+  const { addItem, cart, cartKnown } = useCart();
   const { currency } = useStore();
   const t = useTranslations("products");
   const ts = useTranslations("sellers");
-  const tw = useTranslations("wholesale");
   const formatMoney = useFormatMoney();
-  // Non-null inside a HiddenPricingProvider (wholesale `prices_hidden`, guest
-  // view): prices are null on purpose, and ordering is gated behind sign-in.
-  const hiddenPricing = useHiddenPricing();
-  const pricesHidden = hiddenPricing !== null;
+  // Prices are null on purpose, and ordering waits until they show.
+  const pricingAccess = product.pricing_access;
+  const pricesHidden = Boolean(pricingAccess);
 
   const variants = (product.variants || []).filter(Boolean);
 
@@ -80,11 +90,49 @@ export function ProductDetails({
     ),
   );
 
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(() =>
-    initialVariant(product, initialVariantId),
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    () => initialVariant(product, initialVariantId)?.id ?? null,
   );
+  // Read from the product at hand: a cart change or a sign-in brings it again,
+  // with other prices and quantity rules.
+  const selectedVariant: Variant | null =
+    selectedVariantId === null
+      ? null
+      : initialVariant(product, selectedVariantId);
 
-  const [quantity, setQuantity] = useState(1);
+  // Null until the shopper sets one: until then it is the lowest quantity of
+  // whichever variant is selected.
+  const [chosenQuantity, setChosenQuantity] = useState<number | null>(null);
+  const [correction, setCorrection] = useState<QuantityCorrection | null>(null);
+  const quantityNoteId = useId();
+  const rule = quantityRule(selectedVariant ?? product.default_variant);
+  const alreadyInCart = quantityInCart(
+    cart?.items,
+    selectedVariant?.id ?? product.default_variant_id,
+  );
+  // Another variant, or what the cart now holds, can rule out the quantity
+  // chosen before; the next one up takes its place.
+  const quantity = quantityAtLeast(rule, chosenQuantity ?? 1, alreadyInCart);
+  // A cart for another company, such as a division, is charged other prices, so
+  // the breaks would promise what it doesn't get. They wait until it is known.
+  const cartCompanyId = cart?.company_id ?? null;
+  const priceBreaks =
+    cartKnown &&
+    (cartCompanyId === null || cartCompanyId === priceBreaksCompanyId)
+      ? orderableBreaks(
+          (selectedVariant ?? product.default_variant)?.price_breaks,
+          rule,
+        )
+      : [];
+  // A break counts one line. Adding joins the variant's line, except for a gift
+  // card, which gets a line for each recipient.
+  const alreadyOnLine = product.gift_card
+    ? 0
+    : (cart?.items.find(
+        (item) =>
+          item.variant_id ===
+          (selectedVariant?.id ?? product.default_variant_id),
+      )?.quantity ?? 0);
   const [loading, setLoading] = useState(false);
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
@@ -216,7 +264,7 @@ export function ProductDetails({
             <h1 className="min-w-0 text-3xl leading-tight font-light tracking-tight text-foreground wrap-anywhere md:text-4xl xl:text-5xl">
               {product.name}
             </h1>
-            {showWishlist && wishlistVariantId && (
+            {wishlistVariantId && (
               <WishlistButton
                 productId={product.id}
                 variantId={wishlistVariantId}
@@ -234,7 +282,10 @@ export function ProductDetails({
               {displayPrice ? (
                 <span>{displayPrice}</span>
               ) : (
-                <HiddenPricePrompt className="inline-flex items-center justify-end gap-1.5 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground" />
+                <HiddenPricePrompt
+                  access={pricingAccess}
+                  className="inline-flex items-center justify-end gap-1.5 text-body font-light text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-muted-foreground"
+                />
               )}
               {onSale && strikethroughPrice && (
                 <span className="text-lg text-muted-foreground line-through">
@@ -243,6 +294,13 @@ export function ProductDetails({
               )}
             </p>
           </div>
+
+          <PriceBreakTable
+            breaks={priceBreaks}
+            quantity={quantity}
+            alreadyOnLine={alreadyOnLine}
+            className="mt-4"
+          />
 
           {seller && (
             <p className="mt-3 text-sm text-muted-foreground">
@@ -266,7 +324,10 @@ export function ProductDetails({
                 variants={variants}
                 optionTypes={optionTypes}
                 selectedVariant={selectedVariant}
-                onVariantChange={setSelectedVariant}
+                onVariantChange={(variant) => {
+                  setSelectedVariantId(variant?.id ?? null);
+                  setCorrection(null);
+                }}
               />
             </div>
           )}
@@ -285,40 +346,50 @@ export function ProductDetails({
               hasVariants && optionTypes.length > 0 ? "mt-3" : "mt-8 md:mt-10",
             )}
           >
-            {pricesHidden ? (
-              // Guest on a prices-hidden channel: no pricing, no ordering —
-              // route them through the wholesale sign-in first.
-              <Button asChild size="lg" className="h-14 w-full">
-                <Link href={hiddenPricing.signInHref}>
-                  {tw("hiddenPrice.signInToOrder")}
-                </Link>
-              </Button>
+            {pricingAccess ? (
+              <HiddenPriceNotice access={pricingAccess} />
             ) : (
-              <div className="flex gap-3">
-                <QuantityPickerField
-                  quantity={quantity}
-                  onQuantityChange={setQuantity}
-                  size="lg"
-                  className="h-14"
-                />
+              <>
+                <div className="flex gap-3">
+                  <QuantityPickerField
+                    quantity={quantity}
+                    onQuantityChange={setChosenQuantity}
+                    rule={rule}
+                    alreadyInCart={alreadyInCart}
+                    onCorrection={setCorrection}
+                    describedBy={
+                      isRestricted(rule) ? quantityNoteId : undefined
+                    }
+                    size="lg"
+                    className="h-14"
+                  />
 
-                <Button
-                  size="lg"
-                  className="h-14 min-w-0 flex-1"
-                  onClick={handleAddToCart}
-                  disabled={loading || !isPurchasable || !recipientReady}
-                >
-                  {loading
-                    ? t("adding")
-                    : isPurchasable
-                      ? t("addToCart")
-                      : t("outOfStock")}
-                </Button>
-              </div>
+                  <Button
+                    size="lg"
+                    className="h-14 min-w-0 flex-1"
+                    onClick={handleAddToCart}
+                    disabled={loading || !isPurchasable || !recipientReady}
+                  >
+                    {loading
+                      ? t("adding")
+                      : isPurchasable
+                        ? t("addToCart")
+                        : t("outOfStock")}
+                  </Button>
+                </div>
+                <QuantityRuleNote
+                  id={quantityNoteId}
+                  rule={rule}
+                  quantity={quantity}
+                  alreadyInCart={alreadyInCart}
+                  correction={correction}
+                  className="mt-3"
+                />
+              </>
             )}
           </div>
 
-          {/* Stock status — stock with no price cannot be bought, so it reads as out of stock like the button; a guest who must sign in to see prices gets no button, so stock alone decides */}
+          {/* Stock status — stock with no price cannot be bought, so it reads as out of stock like the button; a shopper prices are hidden from gets no button, so stock alone decides */}
           <p className="mt-4 flex items-center justify-end gap-2 text-sm text-foreground">
             <span
               aria-hidden="true"

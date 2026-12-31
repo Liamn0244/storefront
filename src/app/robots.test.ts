@@ -95,6 +95,7 @@ describe("robots.txt", () => {
     "/us/en/products.md?q=tee",
     "/us/en/c/men.md",
     "/us/en/c/men",
+    "/us/en/account/register/business",
   ])("lets crawlers fetch %s", async (path) => {
     expect(isAllowed(await rulesForEveryone(), path)).toBe(true);
   });
@@ -106,6 +107,7 @@ describe("robots.txt", () => {
     "/us/en/products?q=tee.md&page=2",
     "/us/en/c/men?sort=price",
     "/us/en/account",
+    "/us/en/account/register",
   ])("keeps crawlers out of %s", async (path) => {
     expect(isAllowed(await rulesForEveryone(), path)).toBe(false);
   });

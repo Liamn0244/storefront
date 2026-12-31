@@ -20,6 +20,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/contexts/StoreContext", () => ({
+  useStore: () => ({ companyRegistration: true, supportEmail: null }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: null, loading: false }),
 }));
@@ -64,6 +67,10 @@ vi.mock(
   () => ({ CheckoutSidebar: () => null }),
 );
 vi.mock("@/lib/data/addresses", () => ({ updateAddress: vi.fn() }));
+vi.mock("@/lib/data/buying-for", () => ({
+  getBuyingChoices: vi.fn(),
+  setCartCompany: vi.fn(),
+}));
 vi.mock("@/lib/data/companies", () => ({
   adoptSoleStandingCompany: vi.fn(),
   getCartAddresses: vi.fn(),
@@ -143,6 +150,7 @@ describe("starting checkout, as the vendors see it", () => {
                 countries: [],
                 isAuthenticated: false,
                 selectableAddresses: [],
+                buyingChoices: null,
                 orderFields,
               }
             : null

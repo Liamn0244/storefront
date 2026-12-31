@@ -17,21 +17,11 @@ const mockClient = {
 
 vi.mock("@/lib/spree", () => ({
   getClient: () => mockClient,
-  getClientForSurface: () => mockClient,
-  cacheTagSuffix: () => "",
-  DEFAULT_SURFACE: "dtc",
-  isWholesaleEnabled: vi.fn().mockReturnValue(false),
   getCartToken: vi.fn().mockResolvedValue("order-token-123"),
-  // DTC cart only; the wholesale cart cookie is absent so poison/surface
-  // checks resolve to DTC.
-  getCartId: vi.fn((surface = "dtc") =>
-    Promise.resolve(surface === "wholesale" ? undefined : "order-1"),
-  ),
+  getCartId: vi.fn().mockResolvedValue("order-1"),
   getAccessToken: vi.fn().mockResolvedValue(undefined),
   setCartCookies: vi.fn(),
   clearCartCookies: vi.fn(),
-  // No wholesale cookie in these DTC tests → never poisoned.
-  isPoisonedDtcCartId: vi.fn().mockResolvedValue(false),
   getCartOptions: vi.fn().mockResolvedValue({
     spreeToken: "order-token-123",
     token: undefined,
@@ -43,6 +33,10 @@ vi.mock("@/lib/spree", () => ({
       return fn({ token: "jwt-token" });
     },
   ),
+}));
+
+vi.mock("../quantity-rules", () => ({
+  getCartQuantityRules: vi.fn().mockResolvedValue({}),
 }));
 
 vi.mock("@spree/sdk", () => ({
@@ -62,6 +56,10 @@ vi.mock("@spree/sdk", () => ({
 
 vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
+}));
+
+vi.mock("@/lib/data/storefront-access", () => ({
+  isSignInRequired: async () => false,
 }));
 
 import { SpreeError } from "@spree/sdk";
@@ -433,7 +431,7 @@ describe("checkout server actions", () => {
 
       await updateCartMarket("order-1", { currency: "EUR", locale: "de" });
 
-      expect(requireCartId).toHaveBeenCalledWith("dtc");
+      expect(requireCartId).toHaveBeenCalledWith();
       expect(mockClient.carts.update).toHaveBeenCalledWith(
         "order-2",
         { currency: "EUR", locale: "de" },

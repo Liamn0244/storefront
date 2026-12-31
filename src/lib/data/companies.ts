@@ -17,11 +17,16 @@ import {
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import {
+  buyableCompanies,
+  type CompanyDetails,
   type CompanyRefusal,
+  canRegisterCompany,
   companyRefusal,
   type InvitationProblem,
   invitationProblem,
+  soleBuyingCompany,
 } from "@/lib/companies";
+import type { ShopperFields } from "@/lib/custom-fields";
 import {
   getAccessToken,
   getBuyerIpOptions,
@@ -30,33 +35,42 @@ import {
   renewSession,
   withAuthRefresh,
 } from "@/lib/spree";
-import { PURCHASE_EXPAND } from "@/lib/utils/purchase";
+import { ORDER_DETAIL_EXPAND } from "@/lib/utils/purchase";
+import { noteBlockedCompanies } from "./company-access";
+import {
+  areFieldsKeptFromGuest,
+  type CustomFieldErrors,
+  customFieldErrors,
+  listFillableFields,
+} from "./shopper-fields";
+import { getStore } from "./store";
 import { withFallback } from "./utils";
 
+/** A company the buyer was added to, with their role in it. */
+export type CompanyMember = CompanyMembership & { company: Company };
+
 /** The buyer's company memberships in this store, each with its node. */
-export async function getCompanyMemberships() {
-  return withFallback(
-    async () => {
-      return withAuthRefresh(async (options) => {
-        return getClient().account.companies(options);
-      });
-    },
-    { data: [] as Array<{ company: Company }> },
-  );
+export async function getCompanyMemberships(): Promise<
+  CompanyRead<CompanyMember[]>
+> {
+  return companyRead(async (options) => {
+    const { data } = await getClient().account.companies(options);
+    return data;
+  });
 }
 
 /**
- * Names the company on a cart that has not named one, when the buyer belongs
- * to exactly one.
+ * Names the company on a cart that has not named one, when the buyer can buy
+ * for exactly one.
  *
  * The server will not infer this. A cart offers a company's sites only once
  * it names the company, deliberately — a membership is standing, not a
  * decision about who this particular purchase is for. Choosing is the
- * storefront's job, and a buyer with a single membership has nothing to
+ * storefront's job, and a buyer with a single active company has nothing to
  * choose between, so checkout chooses for them rather than hiding their
  * employer's sites behind a picker with one option.
  *
- * Several memberships are left alone: picking one would be guessing which
+ * Several are left alone: picking one would be guessing which
  * business is being bought for, and the wrong guess invoices the wrong one.
  *
  * @returns the cart as the server left it, repriced for the company, or null
@@ -67,10 +81,10 @@ export async function adoptSoleStandingCompany(
 ): Promise<Cart | null> {
   if (cart.company_id) return null;
 
-  const { data: memberships } = await getCompanyMemberships();
-  if (memberships.length !== 1) return null;
-
-  const company = memberships[0]?.company;
+  const memberships = await getCompanyMemberships();
+  const company = memberships.success
+    ? soleBuyingCompany(memberships.data)
+    : null;
   if (!company) return null;
 
   return withFallback(async () => {
@@ -145,8 +159,12 @@ async function companyWrite<T>(
     const { locale } = await getLocaleOptions();
     const data = await withAuthRefresh((options) => fn({ ...options, locale }));
     // Writing the new session's cookies reads the page again as well.
-    if (ownMembership) await renewSession();
-    else refresh();
+    if (ownMembership) {
+      await renewSession();
+      await noteBlockedCompanies();
+    } else {
+      refresh();
+    }
     return { success: true, data };
   } catch (error) {
     unstable_rethrow(error);
@@ -179,13 +197,97 @@ async function everyPage<T>(
 }
 
 /**
- * Whether the account shows its company section. A guest is not asked about,
- * and a failed request hides the section rather than failing the account.
+ * What the account shows about companies: the section of a `member`, quick
+ * order too for a `buyer`, a member who can buy for one of them now, or to
+ * someone without a company the offer to `register` one, when the store takes
+ * registrations. A guest is not asked about, and a failed request shows
+ * neither rather than failing the account.
  */
-export async function belongsToCompany(): Promise<boolean> {
-  if (!(await getAccessToken())) return false;
-  const { data } = await getCompanyMemberships();
-  return data.length > 0;
+export type CompanyEntry = "buyer" | "member" | "register" | null;
+
+export async function getCompanyEntry(): Promise<CompanyEntry> {
+  if (!(await getAccessToken())) return null;
+  const memberships = await getCompanyMemberships();
+  if (!memberships.success) return null;
+  if (memberships.data.length === 0) {
+    return (await getStore()).company_registration ? "register" : null;
+  }
+  // From every company they may act for, as the quick order page decides it: a
+  // membership alone doesn't tell of a suspended parent, or of a division.
+  const companies = await getActableCompanies();
+  return companies.success && buyableCompanies(companies.data).length > 0
+    ? "buyer"
+    : "member";
+}
+
+/** The company fields the store asks for at registration, none filled in. */
+export async function getCompanyFields(): Promise<ShopperFields> {
+  try {
+    const definitions = await listFillableFields(
+      getClient(),
+      "company",
+      await getLocaleOptions(),
+    );
+    return { definitions, values: {}, failed: false };
+  } catch (error) {
+    unstable_rethrow(error);
+    // Someone signing up with their company: once they have the account, a
+    // refusal reads the fields again as them.
+    if (await areFieldsKeptFromGuest(error)) {
+      return { definitions: [], values: {}, failed: false };
+    }
+    console.error(error);
+    return { definitions: [], values: {}, failed: true };
+  }
+}
+
+/**
+ * The company Spree refuses to register another one beside, or null when it
+ * refused for another reason. The browser may never have heard that an earlier
+ * press registered it, such as when the connection dropped.
+ */
+async function companyRegisteredBefore(
+  error: unknown,
+  options: RequestOptions,
+): Promise<Company | null> {
+  // Spree has no code for this, only an error about no field in particular.
+  if (!(error instanceof SpreeError) || !error.details?.base) return null;
+  const memberships = await getClient()
+    .account.companies(options)
+    .catch(() => null);
+  return (
+    memberships?.data.find((membership) => !canRegisterCompany([membership]))
+      ?.company ?? null
+  );
+}
+
+/**
+ * Registers a company with the signed-in customer as its Admin. It waits for
+ * the store's approval, unless the store approves every company at once. For a
+ * customer who has registered one already, it gives that one.
+ */
+export async function registerCompany(
+  params: CompanyDetails,
+): Promise<CompanyWrite<Company> & Partial<CustomFieldErrors>> {
+  // Kept from the request that was refused, for the messages beside its fields.
+  let fieldErrors: Partial<CustomFieldErrors> = {};
+  const result = await companyWrite(
+    async (options) => {
+      try {
+        return await getClient().companies.create(
+          { name: params.name, custom_fields: params.customFields },
+          options,
+        );
+      } catch (error) {
+        fieldErrors = customFieldErrors(error, params.customFields);
+        const registered = await companyRegisteredBefore(error, options);
+        if (registered) return registered;
+        throw error;
+      }
+    },
+    { ownMembership: true },
+  );
+  return { ...result, ...fieldErrors };
 }
 
 export interface CompanyStanding {
@@ -193,6 +295,13 @@ export interface CompanyStanding {
   companies: Company[];
   /** The ones they were added to, with their role in each. */
   memberships: CompanyMembership[];
+}
+
+/** Every company the customer may act for, those below their own included. */
+export async function getActableCompanies(): Promise<CompanyRead<Company[]>> {
+  return companyRead((options) =>
+    everyPage((page) => getClient().companies.list(page, options)),
+  );
 }
 
 /** The companies the customer may act for, and what they may do for each. */
@@ -377,7 +486,7 @@ export async function getCompanyOrder(
       return await getClient().companies.orders.get(
         companyId,
         orderId,
-        { expand: PURCHASE_EXPAND },
+        { expand: ORDER_DETAIL_EXPAND },
         options,
       );
     } catch (error) {

@@ -230,6 +230,8 @@ export async function CountryLocaleProviders({
         storeName={store.name}
         storeLogoUrl={store.logo_url}
         policies={policies}
+        companyRegistration={store.company_registration}
+        supportEmail={store.customer_support_email}
       >
         <AuthProvider>
           <CartProvider>

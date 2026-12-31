@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BusinessSection } from "@/components/home/BusinessSection";
 import { CollectionCarouselsSection } from "@/components/home/CollectionCarouselsSection";
 import { FeaturedCategoriesSection } from "@/components/home/FeaturedCategoriesSection";
 import { HeroSection } from "@/components/home/HeroSection";
-import { WholesaleSection } from "@/components/home/WholesaleSection";
 import { ProductCarouselSkeleton } from "@/components/products/LazyProductCarousel";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
@@ -50,24 +50,30 @@ export default async function HomePage({ params }: HomePageProps) {
         locale={locale}
         collection={heroCollection}
       />
-      <div className="py-16 md:py-24">
-        <Suspense fallback={<ProductCarouselSkeleton />}>
-          <CollectionCarouselsSection
-            basePath={basePath}
-            locale={locale}
-            country={country}
-            currency={currency}
-          />
-        </Suspense>
-        <Suspense>
-          <FeaturedCategoriesSection
-            basePath={basePath}
-            locale={locale}
-            country={country}
-          />
-        </Suspense>
-        <WholesaleSection basePath={basePath} locale={locale} />
-      </div>
+      <Suspense
+        fallback={
+          <div className="py-16 md:py-24">
+            <ProductCarouselSkeleton />
+          </div>
+        }
+      >
+        <CollectionCarouselsSection
+          basePath={basePath}
+          locale={locale}
+          country={country}
+          currency={currency}
+        />
+      </Suspense>
+      <Suspense>
+        <FeaturedCategoriesSection
+          basePath={basePath}
+          locale={locale}
+          country={country}
+        />
+      </Suspense>
+      {store.company_registration && (
+        <BusinessSection basePath={basePath} locale={locale} />
+      )}
     </div>
   );
 }
