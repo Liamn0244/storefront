@@ -402,9 +402,13 @@ export function buildBreadcrumbJsonLd(
   basePath: string,
   storeUrl: string,
   product?: { name: string; slug: string },
+  labels?: { home?: string },
 ): Record<string, unknown> {
   const items: Array<{ name: string; url: string }> = [
-    { name: "Home", url: buildCanonicalUrl(storeUrl, basePath) },
+    {
+      name: labels?.home ?? "Home",
+      url: buildCanonicalUrl(storeUrl, basePath),
+    },
   ];
 
   if (category.ancestors) {
@@ -432,6 +436,48 @@ export function buildBreadcrumbJsonLd(
       url: buildCanonicalUrl(storeUrl, `${basePath}/products/${product.slug}`),
     });
   }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+/**
+ * Build the product page BreadcrumbList, including an all-products fallback
+ * when Spree does not assign the product to a category.
+ */
+export function buildProductBreadcrumbJsonLd(
+  category: Category | undefined,
+  basePath: string,
+  storeUrl: string,
+  product: { name: string; slug: string },
+  labels?: { home?: string; allProducts?: string },
+): Record<string, unknown> {
+  if (category) {
+    return buildBreadcrumbJsonLd(category, basePath, storeUrl, product, labels);
+  }
+
+  const items = [
+    {
+      name: labels?.home ?? "Home",
+      url: buildCanonicalUrl(storeUrl, basePath),
+    },
+    {
+      name: labels?.allProducts ?? "All Products",
+      url: buildCanonicalUrl(storeUrl, `${basePath}/products`),
+    },
+    {
+      name: product.name,
+      url: buildCanonicalUrl(storeUrl, `${basePath}/products/${product.slug}`),
+    },
+  ];
 
   return {
     "@context": "https://schema.org",

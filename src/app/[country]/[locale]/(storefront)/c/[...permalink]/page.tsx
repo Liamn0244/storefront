@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import {
   LISTING_SECTION_CLASS_NAME,
   ListingCount,
@@ -66,7 +67,10 @@ export default async function CategoryPage({
   );
 
   const storeUrl = getStoreUrl();
-  const currency = await resolveCurrency(country);
+  const [currency, tn] = await Promise.all([
+    resolveCurrency(country),
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
+  ]);
   const listingState = parseListingSearchParams(rawSearchParams);
 
   // Pre-bind categoryId onto the server action so the client-side
@@ -78,7 +82,11 @@ export default async function CategoryPage({
   return (
     <section className={LISTING_SECTION_CLASS_NAME}>
       {storeUrl && (
-        <JsonLd data={buildBreadcrumbJsonLd(category, basePath, storeUrl)} />
+        <JsonLd
+          data={buildBreadcrumbJsonLd(category, basePath, storeUrl, undefined, {
+            home: tn("home"),
+          })}
+        />
       )}
 
       <CategoryBanner

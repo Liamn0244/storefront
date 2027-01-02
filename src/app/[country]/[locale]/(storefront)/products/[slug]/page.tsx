@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { IntentLink } from "@/components/navigation/IntentLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
 import {
@@ -15,13 +14,13 @@ import {
 import { showsSellers } from "@/lib/data/seller-pages";
 import { generateProductMetadata } from "@/lib/metadata/product";
 import {
-  buildBreadcrumbJsonLd,
   buildCanonicalUrl,
+  buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
 } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
-import { cn } from "@/lib/utils";
 import { initialVariant } from "@/lib/utils/price";
+import { ProductBreadcrumbs } from "./ProductBreadcrumbs";
 import { ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
 
@@ -57,66 +56,6 @@ function findBreadcrumbCategory(
   return categories[0];
 }
 
-async function ProductBreadcrumbs({
-  basePath,
-  category,
-  locale,
-}: {
-  basePath: string;
-  category: Category | undefined;
-  locale: string;
-}) {
-  const [tn, tp] = await Promise.all([
-    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
-    getTranslations({ locale: locale as Locale, namespace: "products" }),
-  ]);
-  // Home, then the category trail from the root down; a product in no
-  // category falls back to the full listing.
-  const items = [
-    { id: "home", name: tn("home"), href: basePath },
-    ...(category
-      ? [...(category.ancestors ?? []), category].map((c) => ({
-          id: c.id,
-          name: c.name,
-          href: `${basePath}/c/${c.permalink}`,
-        }))
-      : [
-          {
-            id: "products",
-            name: tp("allProducts"),
-            href: `${basePath}/products`,
-          },
-        ]),
-  ];
-
-  return (
-    <nav
-      aria-label={tn("breadcrumb")}
-      className="text-body font-light text-muted-foreground"
-    >
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {items.map((item, index) => (
-          <li
-            className={index > 0 ? "flex items-center gap-1.5" : undefined}
-            key={item.id}
-          >
-            {index > 0 && <span aria-hidden="true">/</span>}
-            <IntentLink
-              href={item.href}
-              className={cn(
-                "transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
-                index === items.length - 1 && "text-foreground",
-              )}
-            >
-              {item.name}
-            </IntentLink>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
 export default async function ProductPage({
   params,
   searchParams,
@@ -124,7 +63,11 @@ export default async function ProductPage({
   const { country, locale, slug } = routeParams(await params);
   const { category_id, variant } = await searchParams;
   const basePath = `/${country}/${locale}`;
-  const sellersShown = await showsSellers(locale);
+  const [sellersShown, tn, tp] = await Promise.all([
+    showsSellers(locale),
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
+    getTranslations({ locale: locale as Locale, namespace: "products" }),
+  ]);
 
   let product;
   try {
@@ -165,12 +108,21 @@ export default async function ProductPage({
       {canonicalUrl && (
         <JsonLd data={buildProductJsonLd(product, canonicalUrl)} />
       )}
-      {breadcrumbCategory && storeUrl && (
+      {storeUrl && (
         <JsonLd
-          data={buildBreadcrumbJsonLd(breadcrumbCategory, basePath, storeUrl, {
-            name: product.name,
-            slug: product.slug,
-          })}
+          data={buildProductBreadcrumbJsonLd(
+            breadcrumbCategory,
+            basePath,
+            storeUrl,
+            {
+              name: product.name,
+              slug: product.slug,
+            },
+            {
+              home: tn("home"),
+              allProducts: tp("allProducts"),
+            },
+          )}
         />
       )}
       <ProductDetails
@@ -186,6 +138,7 @@ export default async function ProductPage({
           <ProductBreadcrumbs
             basePath={basePath}
             category={breadcrumbCategory}
+            productName={product.name}
             locale={locale}
           />
         }

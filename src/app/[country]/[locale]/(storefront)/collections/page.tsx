@@ -56,8 +56,9 @@ export default async function CollectionsPage({
   const page = parsePage(rawSearchParams);
 
   // `position` is the order the merchant arranged collections in.
-  const [t, response] = await Promise.all([
+  const [t, tNavigation, response] = await Promise.all([
     getTranslations({ locale: locale as Locale, namespace: "collections" }),
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
     getCollections(
       { page, limit: COLLECTIONS_PAGE_SIZE, sort: "position" },
       storeApiOptions({ country, locale }),
@@ -75,6 +76,11 @@ export default async function CollectionsPage({
         title={t("title")}
         count={count}
         countLabel={t("collectionCount", { count })}
+        breadcrumbs={[
+          { label: tNavigation("home"), href: basePath },
+          { label: t("title") },
+        ]}
+        breadcrumbLabel={tNavigation("breadcrumb")}
       >
         {t("subtitle")}
       </IndexPageHeading>

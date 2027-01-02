@@ -73,13 +73,17 @@ describe("FeaturedCategoriesSection", () => {
       "src",
       "https://cdn.example/2.jpg",
     );
+    expect(screen.getByRole("img", { name: "Category 2" })).toHaveAttribute(
+      "sizes",
+      "(min-width: 1280px) 16.666vw, (min-width: 768px) 25vw, 50vw",
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: "featuredCategories" }),
     ).toBeInTheDocument();
     const grid = links[0].parentElement;
     expect(grid).toHaveClass("grid-cols-2");
     expect(grid).toHaveClass("md:grid-cols-4");
-    expect(grid).toHaveClass("xl:grid-cols-8");
+    expect(grid).toHaveClass("xl:grid-cols-6");
     const section = screen
       .getByRole("heading", { level: 2 })
       .closest("section");
