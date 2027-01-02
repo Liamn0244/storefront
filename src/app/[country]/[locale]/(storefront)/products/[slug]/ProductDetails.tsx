@@ -7,6 +7,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useRef,
   useState,
 } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
@@ -130,6 +131,8 @@ export function ProductDetails({
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
     !product.gift_card || isRecipientDraftComplete(recipientDraft);
+  const relatedWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [benefitsSticky, setBenefitsSticky] = useState(true);
 
   const trackView = useEffectEvent(() => {
     // A `?variant=` link to another variant reports the one on screen; a
@@ -151,6 +154,53 @@ export function ProductDetails({
   useEffect(() => {
     trackView();
   }, [product.id]);
+
+  useEffect(() => {
+    if (
+      typeof IntersectionObserver === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+
+    const desktop = window.matchMedia("(min-width:80rem)");
+    let observer: IntersectionObserver | undefined;
+
+    const syncBenefitsPosition = () => {
+      observer?.disconnect();
+
+      if (!desktop.matches) {
+        setBenefitsSticky(false);
+        return;
+      }
+
+      setBenefitsSticky(true);
+      const relatedWrapper = relatedWrapperRef.current;
+      if (!relatedWrapper) return;
+
+      const header = document.querySelector("header");
+      const headerHeight = Math.ceil(
+        header?.getBoundingClientRect().height ?? 117,
+      );
+
+      observer = new IntersectionObserver(
+        ([entry]) => setBenefitsSticky(!entry.isIntersecting),
+        {
+          rootMargin: `-${headerHeight}px 0px 0px 0px`,
+          threshold: 0,
+        },
+      );
+      observer.observe(relatedWrapper);
+    };
+
+    syncBenefitsPosition();
+    desktop.addEventListener("change", syncBenefitsPosition);
+
+    return () => {
+      observer?.disconnect();
+      desktop.removeEventListener("change", syncBenefitsPosition);
+    };
+  }, []);
 
   const galleryImages = product.media || [];
 
@@ -231,7 +281,7 @@ export function ProductDetails({
   const available = inStock && (isPurchasable || pricesHidden);
 
   return (
-    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24 xl:grid xl:grid-cols-12 xl:items-start xl:gap-x-6">
+    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24 xl:grid xl:grid-cols-12 xl:items-start xl:gap-x-6 xl:pt-0">
       <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:col-span-9 xl:col-start-1 xl:row-start-1 xl:gap-x-12">
         <div className="-mx-5 min-w-0 md:mx-0">
           <MediaGallery
@@ -441,12 +491,20 @@ export function ProductDetails({
       </div>
 
       {relatedProducts ? (
-        <div className="xl:col-span-12 xl:col-start-1 xl:row-start-2">
+        <div
+          ref={relatedWrapperRef}
+          className="xl:col-span-12 xl:col-start-1 xl:row-start-2"
+        >
           {relatedProducts}
         </div>
       ) : null}
       {benefits ? (
-        <div className="relative z-10 xl:col-span-3 xl:col-start-10 xl:row-start-1">
+        <div
+          className={cn(
+            "relative z-10 self-start xl:col-span-3 xl:col-start-10 xl:row-start-1",
+            benefitsSticky && "xl:sticky xl:top-(--site-header-height)",
+          )}
+        >
           {benefits}
         </div>
       ) : null}

@@ -47,10 +47,7 @@ describe("Benefits", () => {
     });
     expect(screen.getByRole("heading")).toHaveTextContent("Benefits");
     expect(screen.getByRole("region", { name: "Benefits" })).toHaveClass(
-      "xl:mt-32",
-    );
-    expect(screen.getByRole("region", { name: "Benefits" })).toHaveClass(
-      "xl:sticky",
+      "xl:mt-0",
     );
     expect(screen.getByRole("region", { name: "Benefits" })).toHaveClass(
       "xl:border",

@@ -41,7 +41,7 @@ export async function Benefits({ basePath, locale }: BenefitsProps) {
   return (
     <section
       aria-labelledby="benefits-title"
-      className="mt-16 w-full space-y-8 md:mt-24 md:space-y-10 xl:sticky xl:top-56 xl:mt-32 xl:space-y-6 xl:rounded-xl xl:border xl:border-border xl:bg-background xl:p-4"
+      className="mt-16 w-full space-y-8 md:mt-24 md:space-y-10 xl:mt-0 xl:space-y-6 xl:rounded-xl xl:border xl:border-border xl:bg-background xl:p-4"
     >
       <h2
         className="text-2xl font-light tracking-tight text-foreground md:text-3xl"

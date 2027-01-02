@@ -261,6 +261,84 @@ describe("ProductDetails", () => {
     expect(benefits.parentElement).toHaveClass("xl:col-start-10");
     expect(benefits.parentElement).toHaveClass("xl:row-start-1");
     expect(benefits.parentElement).toHaveClass("z-10");
+    expect(benefits.parentElement).toHaveClass("xl:sticky");
+    expect(benefits.parentElement).toHaveClass("xl:top-(--site-header-height)");
+  });
+
+  it("removes sticky benefits while related products reach the header", () => {
+    let observerCallback:
+      | ((
+          entries: IntersectionObserverEntry[],
+          observer: IntersectionObserver,
+        ) => void)
+      | null = null;
+
+    class MockIntersectionObserver {
+      constructor(
+        callback: (
+          entries: IntersectionObserverEntry[],
+          observer: IntersectionObserver,
+        ) => void,
+      ) {
+        observerCallback = callback;
+      }
+
+      observe = vi.fn();
+      disconnect = vi.fn();
+      unobserve = vi.fn();
+      takeRecords = () => [];
+      root = null;
+      rootMargin = "";
+      thresholds = [];
+    }
+
+    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockReturnValue({
+        matches: true,
+        media: "(min-width:80rem)",
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }),
+    );
+
+    try {
+      render(
+        <ProductDetails
+          product={productWithoutCustomVariants}
+          basePath="/us/en"
+          relatedProducts={<div>Related section</div>}
+          benefits={<div>Benefits section</div>}
+        />,
+      );
+
+      const benefits = screen.getByText("Benefits section");
+      const benefitsWrapper = benefits.parentElement;
+      expect(benefitsWrapper).toHaveClass("xl:sticky");
+
+      act(() => {
+        observerCallback?.(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(benefitsWrapper).not.toHaveClass("xl:sticky");
+
+      act(() => {
+        observerCallback?.(
+          [{ isIntersecting: false } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(benefitsWrapper).toHaveClass("xl:sticky");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   // Stock with no price cannot be bought, so the status agrees with the button.
