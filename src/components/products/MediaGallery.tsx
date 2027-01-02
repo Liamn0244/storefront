@@ -38,11 +38,11 @@ interface MediaGalleryProps {
   overlay?: ReactNode;
 }
 
-/** Prefer pre-sized Spree media URLs over the full-resolution original,
- * so the Next.js image optimizer doesn't have to fetch the source file. */
+/** Preserve the source proportions in the main gallery. Spree's pre-sized
+ * variants can use a fill resize, while original_url keeps the source ratio. */
 export function getGalleryImageUrl(media: Media | undefined): string | null {
   if (!media) return null;
-  return media.xlarge_url || media.large_url || media.original_url || null;
+  return media.original_url || media.xlarge_url || media.large_url || null;
 }
 
 export function MediaGallery(props: MediaGalleryProps) {
