@@ -45,7 +45,7 @@ export async function getProducts(params?: ProductListParams) {
 /**
  * Persistent cached product detail fetch. Cache key is derived from:
  *
- * - slugOrId, expand: identify the product and response shape
+ * - slugOrId, expand, fields: identify the product and response shape
  * - locale/country: determines language and market-specific pricing
  * - buyer: see cachedListProducts. A product outside the buyer's catalogs
  *   answers 404.
@@ -55,28 +55,32 @@ export async function cachedGetProduct(
   expand: string[],
   options: { locale?: LocaleCode; country?: CountryCode },
   buyer?: CatalogBuyer,
+  fields?: string[],
 ) {
   "use cache: remote";
   cacheTag("products", `product:${slugOrId}`);
-  return readForBuyer(buyer, "catalog", (as) =>
-    getClient().products.get(
-      slugOrId,
-      { expand },
-      {
-        ...options,
-        ...as,
-      },
-    ),
-  );
+  return readForBuyer(buyer, "catalog", (as) => {
+    const lookupParams = fields === undefined ? { expand } : { expand, fields };
+    return getClient().products.get(slugOrId, lookupParams, {
+      ...options,
+      ...as,
+    });
+  });
 }
 
 export async function getProduct(
   slugOrId: string,
-  params?: { expand?: string[] },
+  params?: { expand?: string[]; fields?: string[] },
 ) {
   const options = await getLocaleOptions();
   const buyer = await getCatalogBuyer();
-  return cachedGetProduct(slugOrId, params?.expand ?? [], options, buyer);
+  return cachedGetProduct(
+    slugOrId,
+    params?.expand ?? [],
+    options,
+    buyer,
+    params?.fields,
+  );
 }
 
 async function cachedGetProductFilters(

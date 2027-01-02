@@ -20,6 +20,7 @@ import {
 } from "@/lib/seo";
 import { getStoreUrl } from "@/lib/store";
 import { initialVariant } from "@/lib/utils/price";
+import { Benefits } from "./Benefits";
 import { ProductBreadcrumbs } from "./ProductBreadcrumbs";
 import { ProductDetails } from "./ProductDetails";
 import { RelatedProducts } from "./RelatedProducts";
@@ -153,6 +154,11 @@ export default async function ProductPage({
               />
             </Suspense>
           ) : null
+        }
+        benefits={
+          <Suspense fallback={null}>
+            <Benefits basePath={basePath} locale={locale} />
+          </Suspense>
         }
       />
     </>

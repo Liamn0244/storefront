@@ -66,6 +66,24 @@ describe("products data", () => {
     expect(filters).toHaveBeenCalledWith(undefined, options);
   });
 
+  it("passes fixed slug lookups through to the SDK get method", async () => {
+    getCatalogBuyer.mockResolvedValue(undefined);
+
+    await getProduct("aierior-vps-level-0", {
+      expand: ["variants", "media"],
+      fields: ["id", "name", "slug"],
+    });
+
+    expect(get).toHaveBeenCalledWith(
+      "aierior-vps-level-0",
+      {
+        expand: ["variants", "media"],
+        fields: ["id", "name", "slug"],
+      },
+      options,
+    );
+  });
+
   describe("for the company the customer chose", () => {
     const buyer = { token: "customer-jwt", company: "comp_1" };
     const refusal = (code: string) =>

@@ -236,6 +236,33 @@ describe("ProductDetails", () => {
     ).toHaveTextContent("Soft cotton");
   });
 
+  it("moves benefits to the desktop rail and keeps DOM order after related products", () => {
+    render(
+      <ProductDetails
+        product={productWithoutCustomVariants}
+        basePath="/us/en"
+        relatedProducts={<div>Related section</div>}
+        benefits={<div>Benefits section</div>}
+      />,
+    );
+
+    const related = screen.getByText("Related section");
+    const benefits = screen.getByText("Benefits section");
+    expect(related.parentElement?.nextElementSibling).toBe(
+      benefits.parentElement,
+    );
+
+    const article = benefits.closest("article");
+    expect(article).toHaveClass("xl:grid");
+    expect(article).toHaveClass("xl:grid-cols-12");
+    expect(related.parentElement).toHaveClass("xl:col-span-12");
+    expect(related.parentElement).toHaveClass("xl:row-start-2");
+    expect(benefits.parentElement).toHaveClass("xl:col-span-3");
+    expect(benefits.parentElement).toHaveClass("xl:col-start-10");
+    expect(benefits.parentElement).toHaveClass("xl:row-start-1");
+    expect(benefits.parentElement).toHaveClass("z-10");
+  });
+
   // Stock with no price cannot be bought, so the status agrees with the button.
   it("shows out of stock for a product in stock that cannot be bought", () => {
     render(

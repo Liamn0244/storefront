@@ -55,6 +55,8 @@ interface ProductDetailsProps {
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
+  /** Fixed benefit product, in the desktop rail and after related products on smaller screens. */
+  benefits?: ReactNode;
 }
 
 export function ProductDetails({
@@ -64,6 +66,7 @@ export function ProductDetails({
   initialVariantId,
   breadcrumbs,
   relatedProducts,
+  benefits,
 }: ProductDetailsProps) {
   const { addItem, cart } = useCart();
   const { currency } = useStore();
@@ -228,8 +231,8 @@ export function ProductDetails({
   const available = inStock && (isPurchasable || pricesHidden);
 
   return (
-    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24">
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:gap-x-20">
+    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24 xl:grid xl:grid-cols-12 xl:items-start xl:gap-x-6">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:col-span-9 xl:col-start-1 xl:row-start-1 xl:gap-x-12">
         <div className="-mx-5 min-w-0 md:mx-0">
           <MediaGallery
             images={galleryImages}
@@ -437,7 +440,16 @@ export function ProductDetails({
         )}
       </div>
 
-      {relatedProducts}
+      {relatedProducts ? (
+        <div className="xl:col-span-12 xl:col-start-1 xl:row-start-2">
+          {relatedProducts}
+        </div>
+      ) : null}
+      {benefits ? (
+        <div className="relative z-10 xl:col-span-3 xl:col-start-10 xl:row-start-1">
+          {benefits}
+        </div>
+      ) : null}
     </article>
   );
 }
