@@ -39,19 +39,36 @@ export default async function ProductsPage({
   const listingState = parseListingSearchParams(rawSearchParams);
   const query = listingState.query;
 
-  const t = await getTranslations({
-    locale: locale as Locale,
-    namespace: "products",
-  });
+  const [t, tn] = await Promise.all([
+    getTranslations({
+      locale: locale as Locale,
+      namespace: "products",
+    }),
+    getTranslations({
+      locale: locale as Locale,
+      namespace: "navigation",
+    }),
+  ]);
 
+  const title = query ? t("searchResultsFor", { query }) : t("allProducts");
   const listId = query ? "search-results" : "all-products";
   const listName = query ? "Search Results" : "All Products";
+  const allProductsBreadcrumb = {
+    label: t("allProducts"),
+    href: query ? `${basePath}/products` : undefined,
+  };
 
   return (
     <section className={LISTING_SECTION_CLASS_NAME}>
       <ListingHeader
-        title={query ? t("searchResultsFor", { query }) : t("allProducts")}
+        title={title}
         description={query ? undefined : t("browseCollection")}
+        breadcrumbs={[
+          { label: tn("home"), href: basePath },
+          allProductsBreadcrumb,
+          ...(query ? [{ label: title }] : []),
+        ]}
+        breadcrumbLabel={tn("breadcrumb")}
         count={
           <ListingCount
             state={listingState}
