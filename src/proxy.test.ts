@@ -120,20 +120,22 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("checks a legacy product as the signed-in customer", async () => {
+  it("checks a legacy product as the signed-in customer's buying company", async () => {
     isExistingStorefrontResource.mockResolvedValue(true);
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const token = `h.${btoa(JSON.stringify({ exp }))}.s`;
 
     await proxy(
       new NextRequest("https://store.example/us/en/catalog-only", {
-        headers: { cookie: `_spree_jwt=${token}` },
+        headers: {
+          cookie: `_spree_buying_company=comp_1; _spree_jwt=${token}`,
+        },
       }),
     );
 
     expect(isExistingStorefrontResource).toHaveBeenCalledWith(
       "/products/catalog-only",
-      { country: "US", locale: "en", token },
+      { country: "US", locale: "en", token, company: "comp_1" },
     );
   });
 

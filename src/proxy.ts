@@ -161,7 +161,7 @@ async function redirectLegacyProductPath(
   country: CountryCode,
   locale: LocaleCode,
   path: string,
-  token: string | undefined,
+  visitor: Visitor,
   signInRequired: boolean,
 ): Promise<NextResponse | null> {
   if (!isPageLoad(request)) return null;
@@ -175,7 +175,7 @@ async function redirectLegacyProductPath(
   const exists = await isExistingStorefrontResource(`/products/${slug}`, {
     country,
     locale,
-    ...(token ? { token } : undefined),
+    ...visitor,
     ...(signInRequired ? { signInRequired } : undefined),
   });
   if (exists !== true) return null;
@@ -425,7 +425,7 @@ async function pageResponse(
     country,
     locale,
     path,
-    visitor.token,
+    visitor,
     signInRequired,
   );
   if (legacyProductRedirect) return legacyProductRedirect;
