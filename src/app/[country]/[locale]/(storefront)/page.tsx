@@ -52,7 +52,7 @@ export default async function HomePage({ params }: HomePageProps) {
       />
       <Suspense
         fallback={
-          <div className="py-16 md:py-24">
+          <div className="pt-16 md:pt-24">
             <ProductCarouselSkeleton />
           </div>
         }

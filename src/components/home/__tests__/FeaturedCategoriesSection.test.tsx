@@ -89,6 +89,8 @@ describe("FeaturedCategoriesSection", () => {
       .closest("section");
     expect(section).toHaveClass("mt-16");
     expect(section).toHaveClass("md:mt-24");
+    expect(section).toHaveClass("pb-16");
+    expect(section).toHaveClass("md:pb-24");
   });
 
   it("says so when the store has no categories", async () => {
