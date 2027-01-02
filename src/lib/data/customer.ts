@@ -32,16 +32,20 @@ import {
   isAuthError,
   renewSession,
   setAccessToken,
+  setBuyingCompany,
+  setBuyingNote,
   setRefreshToken,
   withAuthRefresh,
 } from "@/lib/spree";
 import { noteBlockedCompanies, renewAfterApproval } from "./company-access";
+import { applySellerPagesChange } from "./seller-pages";
 import {
-  areFieldsKeptFromGuest,
+  type CompanyDetailErrors,
   type CustomFieldErrors,
   customFieldErrors,
   listFillableFields,
   savedFieldValues,
+  taxNumberError,
 } from "./shopper-fields";
 import { applyStorefrontAccessChange } from "./storefront-access";
 
@@ -61,6 +65,10 @@ async function fetchCustomer(): Promise<Customer> {
 async function finalizeAuth(token: string, refreshToken: string) {
   await setAccessToken(token);
   await setRefreshToken(refreshToken);
+  // Whoever signed in before may have been another customer. The note goes too:
+  // it is written again below, but not when Spree can't be asked.
+  await setBuyingCompany(null);
+  await setBuyingNote(null);
   await noteBlockedCompanies({ ...(await getBuyerIpOptions()), token });
 
   // Associate guest cart if one exists
@@ -107,8 +115,8 @@ export async function getCustomer(): Promise<Customer | null> {
  * possible, then return the current customer. `refreshed` is true when a
  * transparent token refresh occurred, or the store approved a company of the
  * customer's meanwhile, or the store changed who it shows its catalog or
- * prices to, signalling the client to re-render server components so
- * their data reflects the renewed session. `stale` is true
+ * prices to, or whether it shows sellers, signalling the client to re-render
+ * server components so their data reflects the renewed session. `stale` is true
  * when the customer fetch failed transiently — the caller should keep its
  * current session rather than treat it as logged out.
  */
@@ -117,21 +125,25 @@ export async function syncSession(): Promise<{
   refreshed: boolean;
   stale?: boolean;
 }> {
-  const [state, accessChanged] = await Promise.all([
+  const [state, accessChanged, sellersChanged] = await Promise.all([
     ensureFreshSession(),
     applyStorefrontAccessChange(),
+    applySellerPagesChange(),
   ]);
+  const settingsChanged = accessChanged || sellersChanged;
   if (state === "anonymous" || state === "expired") {
-    return { customer: null, refreshed: accessChanged };
+    return { customer: null, refreshed: settingsChanged };
   }
   if (state === "stale") {
     // The expired JWT couldn't be refreshed due to a transient failure — keep
     // the current client session rather than logging out on a blip.
-    return { customer: null, refreshed: accessChanged, stale: true };
+    return { customer: null, refreshed: settingsChanged, stale: true };
   }
 
-  const approved = await renewAfterApproval();
-  const refreshed = state === "refreshed" || approved || accessChanged;
+  const approved = await renewAfterApproval({
+    sessionRenewed: state === "refreshed",
+  });
+  const refreshed = state === "refreshed" || approved || settingsChanged;
 
   try {
     const customer = await fetchCustomer();
@@ -257,7 +269,7 @@ export async function register(
     /** The refusal is about the email, such as one that has an account. */
     emailRefused?: boolean;
     /** What the store refused of the company's fields. */
-    companyErrors?: CustomFieldErrors;
+    companyErrors?: CompanyDetailErrors;
   } & Partial<CustomFieldErrors>
 > {
   try {
@@ -278,7 +290,11 @@ export async function register(
       {
         ...params,
         ...(company && {
-          company: { name: company.name, custom_fields: company.customFields },
+          company: {
+            name: company.name,
+            custom_fields: company.customFields,
+            ...(company.taxNumber && { tax_identifiers: [company.taxNumber] }),
+          },
         }),
       },
       options,
@@ -299,11 +315,10 @@ export async function register(
         error.details?.email && { emailRefused: true }),
       ...customFieldErrors(error, params.custom_fields ?? []),
       ...(company && {
-        companyErrors: customFieldErrors(
-          error,
-          company.customFields,
-          "company.",
-        ),
+        companyErrors: {
+          ...customFieldErrors(error, company.customFields, "company."),
+          taxNumberError: taxNumberError(error, "company."),
+        },
       }),
     };
   }
@@ -389,9 +404,6 @@ export async function getRegistrationFields(): Promise<ShopperFields> {
     return { definitions, values: {}, failed: false };
   } catch (error) {
     unstable_rethrow(error);
-    if (await areFieldsKeptFromGuest(error)) {
-      return { definitions: [], values: {}, failed: false };
-    }
     console.error(error);
     return { definitions: [], values: {}, failed: true };
   }

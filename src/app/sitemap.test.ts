@@ -13,10 +13,10 @@ const api = vi.hoisted(() => ({
   policiesList: vi.fn(),
 }));
 
-const marketplace = vi.hoisted(() => ({ enabled: false }));
+const sellers = vi.hoisted(() => ({ shown: false }));
 
-vi.mock("@/lib/spree", () => ({
-  isMarketplaceEnabled: () => marketplace.enabled,
+vi.mock("@/lib/data/seller-pages", () => ({
+  showsSellers: async () => sellers.shown,
 }));
 
 vi.mock("@/lib/data/sitemap", () => ({
@@ -164,12 +164,12 @@ describe("localized sitemap generation", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    marketplace.enabled = false;
+    sellers.shown = false;
     api.policiesList.mockResolvedValue({ data: [] });
   });
 
-  it("lists collections after categories, then sellers when the marketplace is enabled", async () => {
-    marketplace.enabled = true;
+  it("lists collections after categories, then sellers when the store shows them", async () => {
+    sellers.shown = true;
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1, 1);
     api.sellersList.mockImplementation(
@@ -192,9 +192,9 @@ describe("localized sitemap generation", () => {
       "https://store.example/us/en",
       "https://store.example/us/en/products",
       "https://store.example/us/en/collections",
-      "https://store.example/us/en/sellers",
       "https://store.example/us/en/products/p-0",
       "https://store.example/us/en/c/c-0",
+      "https://store.example/us/en/sellers",
       "https://store.example/us/en/collections/col-0",
       "https://store.example/us/en/sellers/s-0",
       "https://store.example/us/en/sellers/s-1",
@@ -202,7 +202,7 @@ describe("localized sitemap generation", () => {
   });
 
   it("keeps products and categories when the seller count fails", async () => {
-    marketplace.enabled = true;
+    sellers.shown = true;
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1);
     api.sellersList.mockRejectedValue(new Error("sellers endpoint down"));
@@ -286,7 +286,7 @@ describe("localized sitemap generation", () => {
     consoleError.mockRestore();
   });
 
-  it("never queries sellers when the marketplace is disabled", async () => {
+  it("never queries sellers when the store doesn't show them", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US") });
     mockCatalog(1, 1);
     const { default: sitemap } = await import("@/app/sitemap");
@@ -628,7 +628,7 @@ describe("localized sitemap generation", () => {
     ).toEqual(["https://store.example/us/en/policies/returns"]);
   });
 
-  it("does not add hreflang alternates to sitemap static pages", async () => {
+  it("adds the HTML pages' hreflang cluster to static pages only", async () => {
     api.marketsList.mockResolvedValue({
       data: [
         {
@@ -646,11 +646,23 @@ describe("localized sitemap generation", () => {
     ];
     const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
+    expect(
+      byUrl.get("https://store.example/us/de/products")?.alternates,
+    ).toEqual({
+      languages: {
+        en: "https://store.example/us/en/products",
+        de: "https://store.example/us/de/products",
+        "x-default": "https://store.example/us/en/products",
+      },
+    });
+    expect(byUrl.get("https://store.example/us/en")?.alternates).toEqual({
+      languages: {
+        en: "https://store.example/us/en",
+        de: "https://store.example/us/de",
+        "x-default": "https://store.example/us/en",
+      },
+    });
     for (const url of [
-      "https://store.example/us/en",
-      "https://store.example/us/de",
-      "https://store.example/us/en/products",
-      "https://store.example/us/de/products",
       "https://store.example/us/en/products/p-0",
       "https://store.example/us/de/products/p-0",
       "https://store.example/us/en/c/c-0",
@@ -660,14 +672,23 @@ describe("localized sitemap generation", () => {
     }
   });
 
-  it("does not add regional hreflang alternates to sitemap static pages", async () => {
+  it("uses regional hreflang codes when Markets span several countries", async () => {
     api.marketsList.mockResolvedValue({ data: marketCountries("US", "CA") });
     mockCatalog(0, 0);
     const { default: sitemap } = await import("@/app/sitemap");
 
     const entries = await sitemap({ id: Promise.resolve("us_en_0") });
 
-    expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
+    expect(
+      entries.find((entry) => entry.url === "https://store.example/us/en")
+        ?.alternates,
+    ).toEqual({
+      languages: {
+        "en-US": "https://store.example/us/en",
+        "en-CA": "https://store.example/ca/en",
+        "x-default": "https://store.example/us/en",
+      },
+    });
   });
 
   it("leaves alternates out when the store serves a single country and locale", async () => {

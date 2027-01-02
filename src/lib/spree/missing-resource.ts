@@ -1,15 +1,9 @@
 import type { CountryCode, LocaleCode } from "@spree/sdk";
-import { type Client, createClient, SpreeError } from "@spree/sdk";
-import { getConfig, isMarketplaceEnabled } from "./config";
+import { SpreeError } from "@spree/sdk";
 import { decodeJwtUserId } from "./jwt";
 import { isUnsafePathSegment } from "./path-segment";
-
-/**
- * Upper bound on the existence check. A slow Store API must not hold up the
- * page, so past this point the request is cancelled and the page renders as
- * usual.
- */
-const LOOKUP_TIMEOUT_MS = 1500;
+import { getLookupClient } from "./proxy-lookup";
+import { isSellerPath, latestSellerPages } from "./seller-pages";
 
 /**
  * How long an answer is reused. The proxy asks on every page load, before
@@ -55,30 +49,6 @@ export function clearMissingResourceCache(): void {
   answers.clear();
 }
 
-let lookupClient: Client | null = null;
-
-/**
- * A client of its own so every lookup is a single request that is cancelled
- * at the timeout, rather than one left running (and retried) against a Store
- * API that is already slow.
- */
-function getLookupClient(): Client {
-  if (!lookupClient) {
-    const { baseUrl, publishableKey } = getConfig();
-    lookupClient = createClient({
-      baseUrl,
-      publishableKey,
-      retry: false,
-      fetch: (input, init) =>
-        fetch(input, {
-          ...init,
-          signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-        }),
-    });
-  }
-  return lookupClient;
-}
-
 interface LookupOptions {
   country: CountryCode;
   locale: LocaleCode;
@@ -88,9 +58,11 @@ interface LookupOptions {
    * product lookup sends it too. The other pages read as a guest.
    */
   token?: string;
+  /** The company the customer chose to buy for, which product pages send too. */
+  company?: string;
   /**
    * The store shows its catalog to signed-in customers only, so every page
-   * reads its record as the customer.
+   * except a policy's reads its record as the customer.
    */
   signInRequired?: boolean;
 }
@@ -132,13 +104,15 @@ function shared(
 function answerKey(
   path: string,
   lookup: ResourceLookup,
-  { country, locale, token }: RequestOptions,
+  { country, locale, token, company = "" }: RequestOptions,
 ): string | null {
   const base = `${country}|${locale}|${path}`;
   if (!lookup.perCustomer || !token) return `guest|${base}`;
   const userId = decodeJwtUserId(token);
   const signature = token.split(".")[2];
-  return userId && signature ? `customer:${userId}:${signature}|${base}` : null;
+  return userId && signature
+    ? `customer:${userId}:${signature}:${company}|${base}`
+    : null;
 }
 
 /**
@@ -197,9 +171,10 @@ function resourceLookup(
     );
   }
   if (section === "policies" && rest.length === 1) {
+    // Open to guests in every store.
     return shared(
       (options) => getLookupClient().policies.get(rest[0], options),
-      signInRequired,
+      false,
     );
   }
   if (section === "sellers" && rest.length === 1) {
@@ -262,9 +237,11 @@ export async function isExistingStorefrontResource(
     fresh?: boolean;
   } = {},
 ): Promise<boolean | null> {
-  // Seller pages exist only on marketplace builds; elsewhere every /sellers
-  // URL is missing without asking the Store API.
-  if (!isMarketplaceEnabled() && /^\/sellers(\/|$)/.test(path)) return false;
+  // Every /sellers URL is missing in a store that doesn't show sellers. When
+  // that can't be read, the page decides.
+  if (isSellerPath(path) && (await latestSellerPages()) === false) {
+    return false;
+  }
 
   const lookup = resourceLookup(path, signInRequired);
   if (!lookup) return null;

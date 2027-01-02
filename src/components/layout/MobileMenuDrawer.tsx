@@ -34,8 +34,10 @@ export interface MobileMenuProps {
   /** Collections listed in their own panel, like a category's children. */
   collections?: NavCollection[];
   basePath: string;
-  /** Whether marketplace seller pages are enabled — gates the sellers link. */
-  marketplaceEnabled?: boolean;
+  /** Whether the store shows its sellers, and so gets the sellers link. */
+  sellersShown?: boolean;
+  /** Whom a company buyer buys for: a name, or a choice between several. */
+  buyingFor?: ReactNode;
 }
 
 interface MobileMenuDrawerProps extends MobileMenuProps {
@@ -84,7 +86,8 @@ export function MobileMenuDrawer({
   rootCategories,
   collections = [],
   basePath,
-  marketplaceEnabled = false,
+  sellersShown = false,
+  buyingFor,
 }: MobileMenuDrawerProps) {
   const t = useTranslations("header");
   const dialogOpen = useOpenOnceMounted(open);
@@ -287,9 +290,12 @@ export function MobileMenuDrawer({
                       t("collections"),
                     )
                   )}
-                  {marketplaceEnabled &&
+                  {sellersShown &&
                     renderLink("sellers", `${basePath}/sellers`, t("sellers"))}
                 </nav>
+
+                {/* Empty for everyone who buys only for themselves. */}
+                <div className="mt-6 empty:hidden">{buyingFor}</div>
 
                 <div className="mt-8 space-y-0.5 pt-2">
                   <IntentLink

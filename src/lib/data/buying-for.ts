@@ -3,16 +3,24 @@
 import { type Cart, SpreeError } from "@spree/sdk";
 import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { type BuyingChoices, buyingChoices } from "@/lib/companies";
+import {
+  BUYING_CHOICE,
+  type BuyingChoices,
+  buyingChoices,
+} from "@/lib/companies";
 import {
   getAccessToken,
   getCartOptions,
   getClient,
   requireCartId,
+  setBuyingCompany,
+  setBuyingNote,
   withAuthRefresh,
 } from "@/lib/spree";
-import { getCart } from "./cart";
+import { followCart, isCompanyRefused } from "./buying-company";
+import { getCart, lookUpCart } from "./cart";
 import { getActableCompanies, getCompanyMemberships } from "./companies";
+import { renewAfterApproval } from "./company-access";
 import { getCartQuantityRules, type QuantityRules } from "./quantity-rules";
 
 /**
@@ -47,8 +55,22 @@ export async function getBuyingChoices(): Promise<BuyingChoices | null> {
   }
 }
 
+/**
+ * Looks at the customer's companies again, for a page that found others than
+ * the one company noted. Until the note says so, the pages name no
+ * company, which Spree takes for the customer themselves once there are two.
+ * Writing the note renders the page again.
+ */
+export async function noteNewChoice(): Promise<void> {
+  await renewAfterApproval({ sessionRenewed: true });
+}
+
 export type CartCompanyResult =
-  | { success: true; cart: Cart; quantityRules: QuantityRules }
+  | {
+      success: true;
+      cart: Cart;
+      quantityRules: QuantityRules;
+    }
   | {
       success: false;
       /** The customer can't buy for that company, or no longer can. */
@@ -79,6 +101,9 @@ export async function setCartCompany(
     );
     updateTag("cart");
     updateTag("checkout");
+    // Whoever chooses has a choice, whatever was noted when they signed in.
+    if (companyId) await setBuyingNote(BUYING_CHOICE);
+    await followCart(cart);
     return {
       success: true,
       cart,
@@ -96,4 +121,32 @@ export async function setCartCompany(
       error: error instanceof Error ? error.message : "",
     };
   }
+}
+
+/**
+ * Chooses who a customer without a cart browses for: a company, or with null
+ * themselves. The next cart is for the same buyer.
+ *
+ * The page may not know of a cart yet: one on the customer's account just after
+ * they signed in, or one from another tab. The choice then goes to that cart,
+ * which would undo it otherwise.
+ */
+export async function chooseCompany(
+  companyId: string | null,
+): Promise<{ success: true; cart: null } | CartCompanyResult> {
+  const existing = await lookUpCart();
+  // A cart that could not be read may be there, and would undo the choice.
+  if (!existing.success) {
+    return { success: false, unavailable: false, error: "" };
+  }
+  if (existing.cart) return setCartCompany(existing.cart.id, companyId);
+
+  if (companyId !== null) {
+    if (!(await getAccessToken()) || (await isCompanyRefused(companyId))) {
+      return { success: false, unavailable: true, error: "" };
+    }
+    await setBuyingNote(BUYING_CHOICE);
+  }
+  await setBuyingCompany(companyId ? { id: companyId, refused: false } : null);
+  return { success: true, cart: null };
 }

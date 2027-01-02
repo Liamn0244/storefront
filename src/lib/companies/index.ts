@@ -3,11 +3,19 @@
 // page, and a browser agent's tools, ask the same questions the same way.
 
 export {
+  BUYING_CHOICE,
   type Buyer,
   type BuyingChoices,
+  type BuyingCompany,
   buyingChoices,
   buyingForView,
+  buyingNote,
   cartBuyer,
+  companyToRemember,
+  isBuyingRefusal,
+  isCompanyNote,
+  MEMBER_WITHOUT_CHOICE,
+  NO_BUYING_CHOICE,
 } from "./buying-for";
 export type { CompanyDetails } from "./details";
 export {
@@ -53,3 +61,15 @@ export {
   type TradingBlock,
   tradingBlock,
 } from "./standing";
+export {
+  CERTIFICATE_FILE_TYPES,
+  type CertificateState,
+  certificateContentType,
+  certificateState,
+  likelyTaxNumberKind,
+  MAX_CERTIFICATE_BYTES,
+  type TaxAccess,
+  type TaxNumber,
+  taxAccess,
+  taxOwner,
+} from "./tax";
