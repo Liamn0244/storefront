@@ -7,7 +7,6 @@ import {
   useEffect,
   useEffectEvent,
   useId,
-  useRef,
   useState,
 } from "react";
 import { QuantityPickerField } from "@/components/cart/QuantityPickerField";
@@ -56,8 +55,10 @@ interface ProductDetailsProps {
   breadcrumbs?: ReactNode;
   /** Products from the same category, rendered below the details. */
   relatedProducts?: ReactNode;
-  /** Fixed benefit product, in the desktop rail and after related products on smaller screens. */
-  benefits?: ReactNode;
+  /** Fixed benefit product, rendered in the desktop side rail. */
+  desktopBenefits?: ReactNode;
+  /** Fixed benefit product, rendered after related products on smaller screens. */
+  mobileBenefits?: ReactNode;
 }
 
 export function ProductDetails({
@@ -67,7 +68,8 @@ export function ProductDetails({
   initialVariantId,
   breadcrumbs,
   relatedProducts,
-  benefits,
+  desktopBenefits,
+  mobileBenefits,
 }: ProductDetailsProps) {
   const { addItem, cart } = useCart();
   const { currency } = useStore();
@@ -131,11 +133,6 @@ export function ProductDetails({
   const [recipientDraft, setRecipientDraft] = useState(EMPTY_RECIPIENT_DRAFT);
   const recipientReady =
     !product.gift_card || isRecipientDraftComplete(recipientDraft);
-  const relatedWrapperRef = useRef<HTMLDivElement | null>(null);
-  const benefitsWrapperRef = useRef<HTMLDivElement | null>(null);
-  const [benefitsSticky, setBenefitsSticky] = useState(true);
-  const benefitsStickyRef = useRef(true);
-  const stickyThresholdRef = useRef<number | null>(null);
 
   const trackView = useEffectEvent(() => {
     // A `?variant=` link to another variant reports the one on screen; a
@@ -157,70 +154,6 @@ export function ProductDetails({
   useEffect(() => {
     trackView();
   }, [product.id]);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-
-    const desktop = window.matchMedia("(min-width:80rem)");
-
-    const measureStickyThreshold = () => {
-      if (!desktop.matches) {
-        stickyThresholdRef.current = null;
-        return;
-      }
-
-      const benefitsWrapper = benefitsWrapperRef.current;
-      const relatedWrapper = relatedWrapperRef.current;
-      if (!benefitsWrapper || !relatedWrapper) {
-        stickyThresholdRef.current = null;
-        return;
-      }
-
-      const benefitsBottom = benefitsWrapper.getBoundingClientRect().bottom;
-      const relatedDocumentTop =
-        relatedWrapper.getBoundingClientRect().top + window.scrollY;
-      stickyThresholdRef.current = relatedDocumentTop - benefitsBottom;
-    };
-
-    const updateBenefitsPosition = () => {
-      if (!desktop.matches) {
-        benefitsStickyRef.current = false;
-        setBenefitsSticky(false);
-        return;
-      }
-
-      const threshold = stickyThresholdRef.current;
-      if (threshold === null) {
-        return;
-      }
-
-      if (window.scrollY >= threshold) {
-        benefitsStickyRef.current = false;
-        setBenefitsSticky(false);
-      } else {
-        benefitsStickyRef.current = true;
-        setBenefitsSticky(true);
-      }
-    };
-
-    const syncBenefitsPosition = () => {
-      measureStickyThreshold();
-      updateBenefitsPosition();
-    };
-
-    syncBenefitsPosition();
-    window.addEventListener("scroll", updateBenefitsPosition, {
-      passive: true,
-    });
-    window.addEventListener("resize", syncBenefitsPosition);
-    desktop.addEventListener("change", syncBenefitsPosition);
-
-    return () => {
-      window.removeEventListener("scroll", updateBenefitsPosition);
-      window.removeEventListener("resize", syncBenefitsPosition);
-      desktop.removeEventListener("change", syncBenefitsPosition);
-    };
-  }, []);
 
   const galleryImages = product.media || [];
 
@@ -301,9 +234,9 @@ export function ProductDetails({
   const available = inStock && (isPurchasable || pricesHidden);
 
   return (
-    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24 xl:grid xl:grid-cols-12 xl:items-start xl:gap-x-6">
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:col-span-9 xl:col-start-1 xl:row-start-1 xl:gap-x-12">
-        <div className="-mx-5 min-w-0 md:mx-0">
+    <article className="w-full px-5 pt-4 pb-16 md:px-8 md:pt-8 md:pb-24">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2 xl:grid-cols-12 xl:gap-x-6">
+        <div className="-mx-5 min-w-0 md:mx-0 xl:col-span-5 xl:col-start-1 xl:row-start-1">
           <MediaGallery
             images={galleryImages}
             productName={product.name}
@@ -318,7 +251,7 @@ export function ProductDetails({
           />
         </div>
 
-        <section className="min-w-0">
+        <section className="min-w-0 xl:col-span-4 xl:col-start-6 xl:row-start-1">
           {breadcrumbs ? (
             <div className="pb-6 md:pb-8">{breadcrumbs}</div>
           ) : null}
@@ -494,7 +427,7 @@ export function ProductDetails({
         {product.description_html && (
           <section
             aria-labelledby="product-description-heading"
-            className="min-w-0 lg:col-span-2"
+            className="min-w-0 lg:col-span-2 xl:col-span-12 xl:col-start-1 xl:row-start-2"
           >
             <h2 className="sr-only" id="product-description-heading">
               {t("description")}
@@ -508,27 +441,16 @@ export function ProductDetails({
             />
           </section>
         )}
+        {desktopBenefits ? (
+          <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height)+2rem)] xl:self-start xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:block">
+            {desktopBenefits}
+          </div>
+        ) : null}
       </div>
 
-      {relatedProducts ? (
-        <div
-          ref={relatedWrapperRef}
-          className="xl:col-span-12 xl:col-start-1 xl:row-start-2"
-        >
-          {relatedProducts}
-        </div>
-      ) : null}
-      {benefits ? (
-        <div
-          ref={benefitsWrapperRef}
-          className={cn(
-            "relative z-10 self-start xl:col-span-3 xl:col-start-10 xl:row-start-1",
-            benefitsSticky &&
-              "xl:sticky xl:top-[calc(var(--site-header-height)+2rem)]",
-          )}
-        >
-          {benefits}
-        </div>
+      {relatedProducts}
+      {mobileBenefits ? (
+        <div className="xl:hidden">{mobileBenefits}</div>
       ) : null}
     </article>
   );

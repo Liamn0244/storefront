@@ -236,127 +236,40 @@ describe("ProductDetails", () => {
     ).toHaveTextContent("Soft cotton");
   });
 
-  it("moves benefits to the desktop rail and keeps DOM order after related products", () => {
+  it("puts desktop benefits beside details and mobile benefits after related products", () => {
     render(
       <ProductDetails
         product={productWithoutCustomVariants}
         basePath="/us/en"
         relatedProducts={<div>Related section</div>}
-        benefits={<div>Benefits section</div>}
+        desktopBenefits={<div>Desktop benefits section</div>}
+        mobileBenefits={<div>Mobile benefits section</div>}
       />,
     );
 
-    const related = screen.getByText("Related section");
-    const benefits = screen.getByText("Benefits section");
-    expect(related.parentElement?.nextElementSibling).toBe(
-      benefits.parentElement,
-    );
+    const desktopBenefits = screen.getByText("Desktop benefits section");
+    const mobileBenefits = screen.getByText("Mobile benefits section");
+    const desktopWrapper = desktopBenefits.parentElement;
+    const mobileWrapper = mobileBenefits.parentElement;
+    const topGrid = desktopWrapper?.parentElement;
 
-    const article = benefits.closest("article");
-    expect(article).toHaveClass("xl:grid");
-    expect(article).toHaveClass("xl:grid-cols-12");
-    expect(related.parentElement).toHaveClass("xl:col-span-12");
-    expect(related.parentElement).toHaveClass("xl:row-start-2");
-    expect(benefits.parentElement).toHaveClass("xl:col-span-3");
-    expect(benefits.parentElement).toHaveClass("xl:col-start-10");
-    expect(benefits.parentElement).toHaveClass("xl:row-start-1");
-    expect(benefits.parentElement).toHaveClass("z-10");
-    expect(benefits.parentElement).toHaveClass("xl:sticky");
-    expect(benefits.parentElement).toHaveClass(
+    expect(topGrid).toHaveClass("xl:grid-cols-12");
+    expect(desktopWrapper).toHaveClass("xl:col-span-3");
+    expect(desktopWrapper).toHaveClass("xl:col-start-10");
+    expect(desktopWrapper).toHaveClass("xl:block");
+    expect(desktopWrapper).toHaveClass("xl:sticky");
+    expect(desktopWrapper).toHaveClass(
       "xl:top-[calc(var(--site-header-height)+2rem)]",
     );
-  });
-
-  it("removes sticky benefits where its bottom reaches related products", () => {
-    const relatedTop = 1000;
-    Object.defineProperty(window, "scrollY", {
-      value: 0,
-      writable: true,
-      configurable: true,
-    });
-
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn().mockReturnValue({
-        matches: true,
-        media: "(min-width:80rem)",
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      }),
-    );
-
-    const rectSpy = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(function (this: HTMLElement) {
-        const top = this.textContent?.includes("Related section")
-          ? relatedTop
-          : this.textContent?.includes("Benefits section")
-            ? 141
-            : 0;
-        const bottom = this.textContent?.includes("Related section")
-          ? relatedTop + 36
-          : this.textContent?.includes("Benefits section")
-            ? 607
-            : 0;
-        return {
-          x: 0,
-          y: top,
-          left: 0,
-          top,
-          right: 0,
-          bottom,
-          width: 0,
-          height: bottom - top,
-          toJSON: () => ({}),
-        } as DOMRect;
-      });
-
-    try {
-      render(
-        <ProductDetails
-          product={productWithoutCustomVariants}
-          basePath="/us/en"
-          relatedProducts={<div>Related section</div>}
-          benefits={<div>Benefits section</div>}
-        />,
-      );
-
-      const benefits = screen.getByText("Benefits section");
-      const benefitsWrapper = benefits.parentElement;
-      expect(benefitsWrapper).toHaveClass("xl:sticky");
-
-      Object.defineProperty(window, "scrollY", {
-        value: 393,
-        writable: true,
-        configurable: true,
-      });
-      act(() => {
-        fireEvent.scroll(window);
-      });
-      expect(benefitsWrapper).not.toHaveClass("xl:sticky");
-
-      Object.defineProperty(window, "scrollY", {
-        value: 0,
-        writable: true,
-        configurable: true,
-      });
-      act(() => {
-        fireEvent.scroll(window);
-      });
-      expect(benefitsWrapper).toHaveClass("xl:sticky");
-    } finally {
-      rectSpy.mockRestore();
-      Object.defineProperty(window, "scrollY", {
-        value: 0,
-        writable: true,
-        configurable: true,
-      });
-      vi.unstubAllGlobals();
+    expect(mobileWrapper).toHaveClass("xl:hidden");
+    const relatedElement = screen.getByText("Related section").parentElement;
+    if (!relatedElement || !mobileWrapper) {
+      throw new Error("Benefits placement elements are missing");
     }
+    expect(
+      relatedElement.compareDocumentPosition(mobileWrapper) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   // Stock with no price cannot be bought, so the status agrees with the button.

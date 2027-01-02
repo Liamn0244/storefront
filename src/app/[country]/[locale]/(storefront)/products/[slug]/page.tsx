@@ -155,7 +155,12 @@ export default async function ProductPage({
             </Suspense>
           ) : null
         }
-        benefits={
+        desktopBenefits={
+          <Suspense fallback={null}>
+            <Benefits basePath={basePath} locale={locale} />
+          </Suspense>
+        }
+        mobileBenefits={
           <Suspense fallback={null}>
             <Benefits basePath={basePath} locale={locale} />
           </Suspense>
