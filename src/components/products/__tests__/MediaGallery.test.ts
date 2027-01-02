@@ -1,6 +1,9 @@
 import type { Media } from "@spree/sdk";
 import { describe, expect, it } from "vitest";
-import { getGalleryImageUrl } from "@/components/products/MediaGallery";
+import {
+  getGalleryImageUrl,
+  getThumbnailImageUrl,
+} from "@/components/products/MediaGallery";
 
 function media(overrides: Partial<Media>): Media {
   return {
@@ -54,5 +57,49 @@ describe("getGalleryImageUrl", () => {
 
   it("returns null when no image URL is available", () => {
     expect(getGalleryImageUrl(media({}))).toBeNull();
+  });
+});
+
+describe("getThumbnailImageUrl", () => {
+  it("uses a sized thumbnail before the original source", () => {
+    const image = media({
+      original_url: "https://cdn.example/live-trading-original.png",
+      medium_url: "https://cdn.example/live-trading-medium.png",
+      small_url: "https://cdn.example/live-trading-small.png",
+    });
+
+    expect(getThumbnailImageUrl(image)).toBe(
+      "https://cdn.example/live-trading-small.png",
+    );
+  });
+
+  it("falls back through medium, xlarge, and large variants", () => {
+    expect(
+      getThumbnailImageUrl(
+        media({
+          original_url: "https://cdn.example/live-trading-original.png",
+          medium_url: "https://cdn.example/live-trading-medium.png",
+        }),
+      ),
+    ).toBe("https://cdn.example/live-trading-medium.png");
+
+    expect(
+      getThumbnailImageUrl(
+        media({
+          original_url: "https://cdn.example/live-trading-original.png",
+          xlarge_url: "https://cdn.example/live-trading-xlarge.png",
+          large_url: "https://cdn.example/live-trading-large.png",
+        }),
+      ),
+    ).toBe("https://cdn.example/live-trading-xlarge.png");
+
+    expect(
+      getThumbnailImageUrl(
+        media({
+          original_url: "https://cdn.example/live-trading-original.png",
+          large_url: "https://cdn.example/live-trading-large.png",
+        }),
+      ),
+    ).toBe("https://cdn.example/live-trading-large.png");
   });
 });
