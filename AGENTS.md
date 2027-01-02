@@ -38,7 +38,7 @@ Checks run for you. Claude Code formats each file it edits with Biome and runs B
 
 - Unit tests are Vitest with jsdom (`vitest.config.ts`, setup in `src/__tests__/setup.tsx`). They live next to the code or in a `__tests__` folder beside it, named `*.test.ts` or `*.test.tsx` under `src/`. Use React Testing Library for components, and test Server Actions directly with the SDK client mocked, as `src/lib/data/__tests__/` does.
 - Before pushing, run `pnpm test:changed`; CI runs the whole suite.
-- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. `e2e/storefront-access.spec.ts` changes the store for everyone, so it runs after the others in a project of its own; run it alone with `pnpm test:e2e --project=storefront-access --no-deps`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
+- E2E specs are Playwright, in `e2e/`. They need the Docker Spree backend: `pnpm e2e:up` starts it and writes `.env.e2e`, and Playwright then boots `next dev` on port 3001 with that file. Run one spec with `pnpm test:e2e e2e/cart.spec.ts`. `e2e/storefront-access.spec.ts` changes the store for everyone (who may browse it, and whether it shows sellers), so it runs after the others in a project of its own; run it alone with `pnpm test:e2e --project=storefront-access --no-deps`. Full E2E runs are mostly CI's job: push and watch `gh pr checks --watch`.
 - A change a shopper can see ships with a Playwright spec, except changes to visual design. Don't add E2E specs for layout, sizes, positions, spacing or styling; check those in the browser.
 - UI strings live in `messages/<locale>.json`, read through next-intl. Add every new key to all locale files; `pnpm run check:locales` fails when their keys differ from `en.json`.
 
@@ -236,7 +236,7 @@ export async function login(email: string, password: string) {
 
 Never read or write these cookies directly. Use the helpers in `src/lib/spree/cookies.ts` (`getAccessToken`, `setAccessToken`, `clearAccessToken`), and wrap calls that need a signed-in customer in `withAuthRefresh` from `src/lib/spree/auth-helpers.ts`, which renews an expired JWT with the refresh token.
 
-Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `getLiveAccessToken()` instead. The Store API narrows them to the customer's catalogs (company, then customer group, then the channel default) and prices them for the customer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the token to the `"use cache"` function as an argument, so each customer gets their own cache entry and all guests share one.
+Read-only requests whose answer depends on the buyer (product lists and pages, filters, search, category, collection and seller listings) send `await getCatalogBuyer()` instead: the customer's JWT and the company they chose to buy for (see Companies). The Store API narrows them to the buyer's catalogs (company, then customer group, then the channel default) and prices them for the buyer. It returns the JWT only while it is live and `undefined` otherwise, so a guest or an expired token reads as a guest. These reads render in Server Components, which can't refresh the token, and an expired one would fail the page with a 401. Pass the buyer to the `"use cache"` function as an argument, so each customer and company gets a cache entry and all guests share one, and make the request inside `readForBuyer` (`src/lib/data/buyer-reads.ts`), which sets the cache's lifetime and answers without a company that Spree refuses.
 
 ### Cart Token Management
 
@@ -295,20 +295,31 @@ A store decides per channel who may browse and who sees prices. The storefront s
 | --- | --- |
 | `public` | Everything |
 | `prices_hidden` | The catalog without prices, until they sign in |
-| `login_required` | The sign-in page. The proxy sends guests there and back, and leaves only the account's public pages open (`isPublicAccountPath`) |
+| `login_required` | The sign-in page. The proxy sends guests there and back, and leaves open only the account's public pages and the policies (`isOpenBeforeSignIn`) |
 | `company_required` | The catalog without prices, unless they buy for an active company |
 
 Spree itself withholds the prices and refuses the catalog, so for hidden prices follow `hiddenPriceReason` (see Companies), never this setting. `login_required` needs more, in `src/lib/data/storefront-access.ts` (Server Components and Server Actions) and `src/lib/spree/storefront-access.ts` (the proxy):
 
-- A cached read that is the same for everyone, such as categories or policies, passes `await getSharedReadToken()` to its `"use cache"` function. It is `undefined` unless the store requires sign-in, so an open store keeps one shared entry and prerendered pages.
-- Wrap links into the catalog that also show on the account's public pages in `<CatalogOnly>`.
+- A cached read that is the same for everyone, such as categories or collections, passes `await getSharedReadToken()` to its `"use cache"` function. It is `undefined` unless the store requires sign-in, so an open store keeps one shared entry and prerendered pages.
+- Policies and the custom fields of a sign-up (customer and company) are open to guests in every store, because nobody can sign up without them (this needs Spree 6.2). Read them without a token, so everyone shares one copy. An order's fields still need the customer.
+- Wrap links into the catalog that also show on a page guests can open in `<CatalogOnly>`.
 - Whatever is served to guests without a page, such as the sitemap, `/llms.txt`, search or Markdown, asks `isSignInRequired()` or `isCatalogClosedToVisitor()` first.
 
 Spree sends no webhook when the setting changes. The proxy asks once a minute, and `syncSession` clears the caches through `applyStorefrontAccessChange`.
 
+## Seller pages
+
+A marketplace can show who sells each product: `/sellers` and the profiles, "Sold by", and the links to them. The store decides, with `seller_pages` in Spree (this needs Spree 6.2); there is no variable for it. It only changes what is displayed: a cart with several sellers checks out the same way either way.
+
+- Pages, menus, search, the sitemap, `/llms.txt` and Markdown ask `showsSellers(locale)` (`src/lib/data/seller-pages.ts`), which reads the cached store the page already has. Don't fetch a seller before asking.
+- A route under `sellers/` calls `requireSellerPages(locale)`. It never prerenders a 404, so a page built while the setting was off, or while the store could not be read, follows a later change.
+- The proxy asks `latestSellerPages()` (`src/lib/spree/seller-pages.ts`), at most once a minute and only for a `/sellers` URL, and answers a real 404 when it is off, also to a link followed in a tab that was already open. When it can't be read, the page decides.
+
+`store.updated` clears the cached store. Without webhooks, `syncSession` does it through `applySellerPagesChange`. Any other setting the proxy needs is a `storeSetting` (`src/lib/spree/proxy-lookup.ts`).
+
 ## Companies
 
-A customer who belongs to a company gets a Company section in the account (`account/company`): its members, invitations, address book and orders. What they may see and do is decided by pure functions in `src/lib/companies/` from the `permissions` keys Spree returns on a company, never from a role's name: stores rename roles and add their own. Code outside the folder imports only `@/lib/companies`; a Biome rule enforces it.
+A customer who belongs to a company gets a Company section in the account (`account/company`): its members, invitations, address book, tax details and orders. What they may see and do is decided by pure functions in `src/lib/companies/` from the `permissions` keys Spree returns on a company, never from a role's name: stores rename roles and add their own. Code outside the folder imports only `@/lib/companies`; a Biome rule enforces it.
 
 Reads and changes are Server Actions in `src/lib/data/companies.ts`. They return the reason for a refusal, because a role can change while a page is open; run changes with `useCompanyAction` (`src/components/company/`), which explains it. Don't use `isAuthError` for them: it takes a 403 for a lost session.
 
@@ -320,15 +331,23 @@ A guest does it at `account/register/business`: one form for the person and the 
 
 A company can wait for its registrant to confirm their email: `awaiting_email_confirmation` is true for them alone, on an active company too, and never follows from another setting. Separately, a store can require a confirmed email from every new customer, which Spree tells only by its answers: `register` then returns `confirmEmail` and no session, and `login` refuses the right password with `confirmEmail`. Spree's email leads to `account/confirm-email`, which confirms only on a press of its button, because mail scanners open links, and signs nobody in. Asking for the link again always succeeds, so never answer that an email was sent.
 
-A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`). Product pages and listings can't follow the cart's company, because the Store API takes none there.
+A company's tax page (`account/company/[id]/tax`) holds its tax numbers and exemption certificates (this needs Spree 6.2). `taxAccess` says who may change them: a division shows those of the company above it (`taxOwner`), and a denied or closed company's stay as they are. The store decides on a certificate, so say where it stands with `certificateState` and never offer to edit one. Its document is streamed by `src/app/api/companies/[companyId]/certificates/[id]/route.ts`, because Spree's link needs the customer's token. Forms that register a company offer one tax number (`TaxNumberFields`), in a kind from `getTaxNumberKinds`; what Spree refuses about it is `taxNumberError`.
 
-Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`.
+A company's tax can change while it checks out. Spree then answers the request for payment once with `cart_changed`, and the actions in `src/lib/data/payment.ts` return the recalculated cart as `changedCart`. Show its total before asking again.
+
+A cart is for a company (`company_id`) or for the customer themselves. `getBuyingChoices` reads who they may buy for, `cartBuyer` says who a cart is for, and `setCartCompany` changes it, in the cart and at checkout. A customer who belongs to one company always buys for it: Spree prices a cart that names no company for the only one there is. After a change show the cart Spree returned, and give checkout's sections that keep their own state a new `key`. Spree keeps the shipping address of the company before (`shipsToOtherCompany`).
+
+The whole store is browsed for that company, so prices, price breaks, minimums and the range match the cart. The cart decides: actions that return a cart call `followCart` (`src/lib/data/buying-company.ts`), which copies its company to an httpOnly cookie for the pages to send. Before there is a cart, the cookie holds what the customer chose (`chooseCompany`), and the new cart is for it. Never read a company from anywhere else, and never trust the cookie: Spree checks the company on every request. When Spree refuses it, pages show what the customer gets without it, and `lookUpCart` drops the choice and tells them once. The cookie is not set for a company Spree implies, so those customers' catalog reads name none. It is cleared at sign-out and at every sign-in.
+
+`BuyingForOffer` shows every company buyer whom they buy for, in the bar above the header and in the menu on smaller screens: the name of their only company as text, or a choice between several. `buyingNote`, taken at sign-in, says which, so guests and customers who buy only for themselves cost no request. `getBuyingOffer` reads the rest when a page loads: one request for the only company's name and standing, so a renamed or suspended one shows at once, and three for a choice. Only a choice downloads the picker. Never put a company's name in the note, where it would go out of date.
+
+Catalog reads are cached for each JWT, and Spree doesn't tell the storefront when it approves a company. `src/lib/data/company-access.ts` remembers what holds the customer's companies back and renews the session once that changes. Anything that changes a customer's companies calls it: use `companyWrite` with `ownMembership`. It can write the buying company, so call such an action inside `whileUsingCart`, as `useCompanyAction` does, or it could undo a choice made in another tab.
 
 ## Quick order
 
 `account/quick-order` lets a customer who can buy for an active company (`buyableCompanies`) order by SKU and quantity, typed or pasted. How a list is read and an SKU matched are pure functions in `src/lib/quick-order/`; the links to it follow `getCompanyEntry() === "buyer"`.
 
-Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search can't name the cart's company either: in a cart for one of several, the form leaves the quantity rules to Spree.
+Add several items to the cart with `addItems` from `CartContext`, never in a loop over `addItem`. It sends them in one request and returns each item that was refused with its reason, while the others stay added. The Store API has no lookup by SKU, so `lookUpSkus` makes one search for each distinct SKU, a few at a time. The search names the company the customer chose, and the form looks its rows up again when that changes.
 
 The same call puts a past order back in the cart (`ReorderButton`, on every order page of the account). `planReorder` leaves out what can't be repeated as it was, such as gift cards. Send only variants and quantities: today's prices are Spree's to set.
 
@@ -340,7 +359,7 @@ A store can ask shoppers for custom fields: order fields at checkout, customer f
 
 Spree resolves `minimum_order_quantity` and `order_multiple` on each variant for the buyer's catalogs, and refuses any other quantity. What they allow is worked out in `src/lib/quantity-rules.ts`, as pure functions. Anything that adds to the cart or changes a quantity uses them, so it never offers one Spree refuses. Spree counts the variant's units on all lines of the cart together: pass the others as `alreadyInCart`.
 
-A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` and `setCartCompany` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. The lookup can't name the cart's company, so a cart for one of several companies has no rules there. Spree still checks its quantities, and `lineItemProblems` says which lines can't be ordered. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
+A cart line does not carry the rule. The actions in `src/lib/data/cart.ts` and `setCartCompany` look it up with the cart (this needs Spree 6.2), and `useCart()` has it in `quantityRules`. The lookup names the cart's company, and has no rules when Spree refuses it. Spree still checks every quantity, and `lineItemProblems` says which lines can't be ordered. A refused change of a line is not an error: the cart comes back unchanged, with the reason in `warnings`, which `CartContext` shows.
 
 The order minimum is another rule: the least a whole order must come to, in money. It is on the cart itself (`below_order_minimum`, `order_minimum_shortfall`), and `OrderMinimumNotice` shows it on the cart page and in the drawer.
 
@@ -348,7 +367,7 @@ The order minimum is another rule: the least a whole order must come to, in mone
 
 What one unit costs at larger quantities is on a variant as `price_breaks` (Spree 6.2), when it is expanded. Spree decides who sees them, a buyer for one active company, and sends `null` to everyone else: don't add a company check. They cost Spree extra price lookups, so ask only where they are shown: the product page (`PRICE_BREAKS_EXPAND`) and quick order, never a listing. `src/lib/price-breaks.ts` says which to show, given the variant's quantity rule. A break counts the units on one cart line, never the variant's total over all lines as a minimum does.
 
-Like the price and the minimum, they are for the only company a customer has. When the cart is for another one, such as a division, the product page and quick order show no breaks, because that cart is charged other prices.
+Like the price and the minimum, they are for the company the store is browsed for.
 
 ## State Management
 

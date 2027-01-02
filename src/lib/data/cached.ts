@@ -12,7 +12,7 @@ export const PRODUCT_PAGE_EXPAND = [
   "categories.ancestors",
 ];
 
-/** Product page expand on marketplace builds: adds the "Sold by" seller. */
+/** Product page expand in a store that shows sellers: adds the "Sold by" seller. */
 export const MARKETPLACE_PRODUCT_PAGE_EXPAND = [
   ...PRODUCT_PAGE_EXPAND,
   "seller",
@@ -20,8 +20,8 @@ export const MARKETPLACE_PRODUCT_PAGE_EXPAND = [
 
 /**
  * Price breaks for the storefront's product page. Kept apart because they cost
- * Spree extra price lookups, and the other readers of the list above (the
- * wholesale portal, the Markdown pages) don't show them.
+ * Spree extra price lookups, and the other readers of the list above, the
+ * Markdown pages, don't show them.
  */
 export const PRICE_BREAKS_EXPAND = [
   "default_variant.price_breaks",

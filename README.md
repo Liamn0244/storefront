@@ -52,7 +52,7 @@ No external performance plugins. No edge-side rendering hacks. The architecture 
 | **Stripe/Adyen/PayPal payments** | native Stripe/Adyen/Paypal payment support with their SDKs, PCI-Compliant, 3DS-Secure, use Credit Cards, Apple Pay, Google Pay, Klarna, Affirm, SEPA, iDEAL, BLIK, Przelewy24 and other local payment methods. Payment fields are styled to match the storefront, and orders show the method a customer paid with, with its logo |
 | **Customer Account** | Full account management: Profile management, Order history with detailed order view, Address book (create, edit, delete), Gift Cards and Store Credit, Saved payment methods, Wishlist |
 | **Wishlist** | Customers save products from product cards and product pages; guests are asked to sign in or create an account and come back to the product |
-| **B2B** | Company registration with approval, a company area in the account (members and roles, address book, orders), prices per company or customer group, prices hidden until sign-in or approval, order minimums and multiples |
+| **B2B** | Company registration with approval, a company area in the account (members and roles, address book, tax numbers and exemption certificates, orders), prices per company or customer group, prices hidden until sign-in or approval, order minimums and multiples |
 | **Multi-Region Support** | Country, currency, and language switching via URL segments, powered by [Spree Markets](https://spreecommerce.org/docs/developer/core-concepts/markets) |
 | **Responsive Design** | Mobile-first Tailwind CSS styling |
 | **Google Tag Manager** and **Google Analytics 4 Ecommerce events** | tracking supported natively |
@@ -198,10 +198,14 @@ Spree decides who may browse a channel and who sees its prices, under the channe
 
 - **Public:** everyone browses, sees prices and buys.
 - **Prices hidden:** everyone browses; prices and the cart need an account.
-- **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation and reset their password. The sitemap, `/llms.txt`, search and Markdown pages list no products.
+- **Login required:** guests get the sign-in page, whatever link they followed, and return to that link once they signed in. They can still create an account, register a company, accept a company invitation, reset their password and read the store's policies (this needs Spree 6.2). The sitemap, `/llms.txt`, search and Markdown pages list no products.
 - **Company members only:** everyone browses; prices and checkout need an active company.
 
 A change shows up within a minute or two, without a webhook.
+
+## Sellers
+
+On a marketplace, the storefront can show who sells each product: a directory at `/sellers`, a profile for each seller, "Sold by" on product pages, and links in the menus and search. Turn on **Seller pages** in Spree Admin → Settings → Storefront & checkout (this needs Spree 6.2). It is off by default, and `/sellers` answers 404 while it is off. With a webhook, a change shows up right away. Without one, it usually shows up within a minute or two, once a shopper opens the store or returns to its tab. Requests that don't check the setting themselves, such as search, can keep the old one for up to an hour. See [Running a Marketplace](https://spreecommerce.org/docs/developer/storefront/nextjs/marketplace).
 
 ## AI Agents
 

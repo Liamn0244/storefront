@@ -11,16 +11,21 @@ import {
   markdownDestinationFor,
 } from "@/lib/markdown/negotiation";
 import { MARKDOWN_ROUTE_PREFIX } from "@/lib/markdown/rewrites";
-import { getAccessTokenCookieName } from "@/lib/spree/cookies";
+import {
+  BUYING_COMPANY_COOKIE,
+  getAccessTokenCookieName,
+  parseBuyingCompany,
+} from "@/lib/spree/cookies";
 import { decodeJwtUserId, liveAccessToken } from "@/lib/spree/jwt";
 import {
   createSpreeMiddleware,
-  isPublicAccountPath,
+  isOpenBeforeSignIn,
 } from "@/lib/spree/middleware";
 import {
   isExistingStorefrontResource,
   isMissingStorefrontResource,
 } from "@/lib/spree/missing-resource";
+import { isSellerPath, latestSellerPages } from "@/lib/spree/seller-pages";
 import { storeRequiresSignIn } from "@/lib/spree/storefront-access";
 import { getDefaultCountry, getDefaultLocale } from "@/lib/store";
 import { buildAccountLoginHref } from "@/lib/utils/account-redirect";
@@ -62,26 +67,68 @@ const LEGACY_PRODUCT_ROOT_SEGMENTS = new Set([
  */
 const MISSING_PAGE_COOKIE = "spree_missing_page";
 
-/**
- * The marker's value: whose 404 it is. A product can be missing for a guest
- * but visible to a signed-in customer (their catalogs), so a marker set for
- * one session is not trusted for another. Guests keep the original "1".
- */
-function missingPageMarker(token: string | undefined): string {
-  return token ? `customer:${decodeJwtUserId(token) ?? ""}` : "1";
+/** Who a page is for: a guest has no token, and only a customer a company. */
+interface Visitor {
+  token?: string;
+  company?: string;
 }
 
 /**
- * Whether a marker was set for this session. A customer token without a
+ * The marker's value: whose 404 it is, and how deep its page is. A product can
+ * be missing for a guest but visible to a signed-in customer (their catalogs),
+ * so a marker set for one session is not trusted for another, nor for another
+ * company the customer buys for.
+ *
+ * The browser sends a cookie to the pages below its path too: the marker of
+ * `/sellers` also arrives with `/sellers/acme`. The same depth means the same
+ * page.
+ */
+function missingPageMarker(
+  { token, company }: Visitor,
+  pathname: string,
+): string {
+  const depth = depthSuffix(pathname);
+  if (!token) return `guest${depth}`;
+  const customer = `customer:${decodeJwtUserId(token) ?? ""}`;
+  return `${company ? `${customer}:${company}` : customer}${depth}`;
+}
+
+/** How a marker of this page ends, whoever it was set for. */
+function depthSuffix(pathname: string): string {
+  return `@${pathname.split("/").length - 1}`;
+}
+
+/**
+ * Every marker the browser sent. It sends one for each missing page at or above
+ * this path, all under the same name, and `request.cookies` keeps only the last:
+ * that of the page furthest up.
+ */
+function missingPageMarkers(request: NextRequest): string[] {
+  const prefix = `${MISSING_PAGE_COOKIE}=`;
+  return (request.headers.get("cookie") ?? "")
+    .split(/; */)
+    .filter((pair) => pair.startsWith(prefix))
+    .map((pair) => {
+      try {
+        return decodeURIComponent(pair.slice(prefix.length));
+      } catch {
+        return "";
+      }
+    });
+}
+
+/**
+ * Whether a marker was set for this session and page. A customer token without a
  * `user_id` can't be told apart from another customer's, so it never matches
  * and the record is checked again instead.
  */
-function markerMatchesSession(
+function markerMatches(
   marker: string,
-  token: string | undefined,
+  visitor: Visitor,
+  pathname: string,
 ): boolean {
-  const expected = missingPageMarker(token);
-  return marker === expected && expected !== "customer:";
+  const isUnknown = visitor.token && !decodeJwtUserId(visitor.token);
+  return marker === missingPageMarker(visitor, pathname) && !isUnknown;
 }
 
 /**
@@ -222,7 +269,7 @@ function signInRedirect(
   }
   const { pathname, search } = request.nextUrl;
   const match = pathname.match(MARKET_PATH);
-  if (!match || isPublicAccountPath(match[2] ?? "")) return null;
+  if (!match || isOpenBeforeSignIn(match[2] ?? "")) return null;
 
   const signIn = NextResponse.redirect(
     new URL(
@@ -284,39 +331,61 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const token = liveAccessToken(
     request.cookies.get(getAccessTokenCookieName())?.value,
   );
+  const chosen = parseBuyingCompany(
+    request.cookies.get(BUYING_COMPANY_COOKIE)?.value,
+  );
+  const visitor: Visitor = {
+    ...(token && { token }),
+    ...(token && chosen && !chosen.refused && { company: chosen.id }),
+  };
   if (await storeRequiresSignIn()) {
     return (
       signInRedirect(request, response, token) ??
-      pageResponse(request, response, { token, signInRequired: true })
+      pageResponse(request, response, visitor, { signInRequired: true })
     );
   }
 
-  return (
-    negotiateMarkdown(request) ?? pageResponse(request, response, { token })
-  );
+  return negotiateMarkdown(request) ?? pageResponse(request, response, visitor);
 }
 
 /** Country, language and missing-record routing for a storefront page. */
 async function pageResponse(
   request: NextRequest,
   response: NextResponse,
-  {
-    token,
-    signInRequired = false,
-  }: { token: string | undefined; signInRequired?: boolean },
+  visitor: Visitor,
+  { signInRequired = false }: { signInRequired?: boolean } = {},
 ): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const match = pathname.match(STOREFRONT_PATH);
   if (!match) return response;
 
-  const marker = request.cookies.get(MISSING_PAGE_COOKIE)?.value;
-  const markedMissing = marker !== undefined;
+  const markers = missingPageMarkers(request);
+  const markedMissing = markers.length > 0;
   if (!isPageLoad(request)) {
-    if (!markedMissing) return response;
-    if (markerMatchesSession(marker, token)) return rewriteToNotFound(request);
-    // The session changed since the 404 (a sign-in, or an expired token
-    // refreshed on the 404 page): check the record again as this session
-    // rather than send the request to a route that may not exist for it.
+    if (!markedMissing) {
+      // A tab can stay open while the merchant turns the seller pages off. Only
+      // visits are answered with the 404: a Server Action belongs to the page
+      // on screen.
+      return request.method !== "POST" &&
+        isSellerPath(match[3] ?? "") &&
+        (await latestSellerPages()) === false
+        ? rewriteToNotFound(request)
+        : response;
+    }
+    // A Server Action comes from the 404 page itself, so it stays there: another
+    // server can still have the setting from before it changed, and answering
+    // from the page's own route would reload the browser in a loop.
+    if (
+      markers.some((marker) => markerMatches(marker, visitor, pathname)) &&
+      (request.method === "POST" || !isSellerPath(match[3] ?? ""))
+    ) {
+      return rewriteToNotFound(request);
+    }
+    // Check the record again as this session, rather than send the request to
+    // a route that may not exist for it. The marker is a page's above this
+    // one, or the session changed since the 404 (a sign-in, or an expired
+    // token refreshed on the 404 page). Or it is a visit to a seller page:
+    // those come back when the merchant turns them on.
   }
 
   const [, routeCountry, locale, path] = match;
@@ -326,7 +395,7 @@ async function pageResponse(
     await isMissingStorefrontResource(path, {
       country,
       locale,
-      ...(token ? { token } : undefined),
+      ...visitor,
       ...(signInRequired ? { signInRequired } : undefined),
     })
   ) {
@@ -336,13 +405,17 @@ async function pageResponse(
     for (const cookie of response.cookies.getAll()) {
       notFound.cookies.set(cookie);
     }
-    notFound.cookies.set(MISSING_PAGE_COOKIE, missingPageMarker(token), {
-      path: pathname,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60,
-    });
+    notFound.cookies.set(
+      MISSING_PAGE_COOKIE,
+      missingPageMarker(visitor, pathname),
+      {
+        path: pathname,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60,
+      },
+    );
     return notFound;
   }
 
@@ -352,14 +425,16 @@ async function pageResponse(
     country,
     locale,
     path,
-    token,
+    visitor.token,
     signInRequired,
   );
   if (legacyProductRedirect) return legacyProductRedirect;
 
   // The record exists again (or never went missing), so stop routing this
-  // URL's actions to the 404 page.
-  if (markedMissing) {
+  // URL's actions to the 404 page. Only its own marker can be cleared here: a
+  // cookie set for one of a page above would stay behind, and be set again on
+  // every Server Action, which Next.js answers by rendering the page again.
+  if (markers.some((marker) => marker.endsWith(depthSuffix(pathname)))) {
     response.cookies.set(MISSING_PAGE_COOKIE, "", {
       path: pathname,
       maxAge: 0,

@@ -5,9 +5,6 @@ vi.mock("@/lib/data/store", () => ({ getStore: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   getTranslations: () => Promise.resolve((key: string) => key),
 }));
-vi.mock("@/lib/spree", () => ({
-  isMarketplaceEnabled: () => false,
-}));
 vi.mock("@/components/layout/NewsletterSignup", () => ({
   NewsletterSignup: () => null,
 }));
@@ -80,6 +77,7 @@ describe("Footer", () => {
       logo_url: null,
       storefront_url: null,
       company_registration: false,
+      seller_pages: false,
     });
 
     render(

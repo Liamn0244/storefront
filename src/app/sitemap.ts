@@ -7,6 +7,7 @@ import {
   type MarketLocaleTarget,
 } from "@/i18n/markets";
 import { type RouteCountry, storeApiOptions } from "@/lib/codes";
+import { showsSellers } from "@/lib/data/seller-pages";
 import {
   getSitemapCategoryPage,
   getSitemapCollectionPage,
@@ -23,7 +24,7 @@ import {
   type SitemapSeller,
 } from "@/lib/data/sitemap";
 import { isSignInRequired } from "@/lib/data/storefront-access";
-import { isMarketplaceEnabled } from "@/lib/spree";
+import { buildHreflangLanguages } from "@/lib/metadata/alternates";
 import { getDefaultCountry, getDefaultLocale, getStoreUrl } from "@/lib/store";
 
 type CountryLocale = MarketLocaleTarget;
@@ -40,6 +41,8 @@ interface LocaleCatalog extends LocaleOptions {
   marketId: string;
   /** Items per resource; 0 for a resource that is disabled or skipped. */
   counts: Record<SitemapResource, number>;
+  /** Whether the store shows sellers, and so has the page that lists them. */
+  sellerDirectory: boolean;
 }
 
 /**
@@ -56,19 +59,28 @@ type PageCaches = Record<
 >;
 
 /**
+ * hreflang clusters of the static pages, by path relative to
+ * `/{country}/{locale}`, built once per sitemap response.
+ */
+type StaticAlternatesCache = Map<
+  string,
+  Promise<Record<string, string> | undefined>
+>;
+
+/**
  * A run of consecutive sitemap positions: one country/locale's static pages,
- * or one of its resources.
+ * its page of sellers, or one of its resources.
  */
 interface Segment {
   target: CountryLocale;
   catalog: LocaleCatalog;
-  resource: SitemapResource | "static";
+  resource: SitemapResource | "static" | "sellerDirectory";
   size: number;
 }
 
 interface ResourceSource {
   /** Off resources are never counted or fetched. */
-  enabled: () => boolean;
+  enabled: () => boolean | Promise<boolean>;
   /**
    * Optional resources are extras: a failing count skips them for that
    * locale instead of failing the sitemap.
@@ -115,7 +127,7 @@ const RESOURCES: Record<SitemapResource, ResourceSource> = {
       (await getSitemapCollectionPage(...apiArgs(args))).map(collectionEntry),
   },
   sellers: {
-    enabled: isMarketplaceEnabled,
+    enabled: () => showsSellers(),
     optional: true,
     loadPage: async (...args) =>
       (await getSitemapSellerPage(...apiArgs(args))).map(sellerEntry),
@@ -318,6 +330,7 @@ export default async function sitemap(props: {
   const pageCaches = Object.fromEntries(
     RESOURCE_ORDER.map((resource) => [resource, new Map()]),
   ) as PageCaches;
+  const staticAlternates: StaticAlternatesCache = new Map();
 
   // Segments overlapping this chunk, with the item range each contributes.
   const slices: Array<{ segment: Segment; start: number; end: number }> = [];
@@ -349,7 +362,14 @@ export default async function sitemap(props: {
     );
     const results = await Promise.allSettled(
       batch.map(({ segment, start, end }) =>
-        loadSegmentEntries(baseUrl, segment, start, end, pageCaches),
+        loadSegmentEntries(
+          baseUrl,
+          segment,
+          start,
+          end,
+          pageCaches,
+          staticAlternates,
+        ),
       ),
     );
 
@@ -397,7 +417,7 @@ function layoutSegments(
         target,
         catalog,
         resource: "static",
-        size: staticEntries("").length,
+        size: STATIC_ENTRIES.length,
       },
       ...required.map((resource) => ({
         target,
@@ -406,14 +426,20 @@ function layoutSegments(
         size: catalog.counts[resource],
       })),
     ]),
-    ...targets.flatMap(({ target, catalog }) =>
-      optional.map((resource) => ({
+    ...targets.flatMap(({ target, catalog }): Segment[] => [
+      {
+        target,
+        catalog,
+        resource: "sellerDirectory",
+        size: catalog.sellerDirectory ? 1 : 0,
+      },
+      ...optional.map((resource) => ({
         target,
         catalog,
         resource,
         size: catalog.counts[resource],
       })),
-    ),
+    ]),
   ];
 }
 
@@ -423,12 +449,25 @@ async function loadSegmentEntries(
   start: number,
   end: number,
   pageCaches: PageCaches,
+  staticAlternates: StaticAlternatesCache,
 ): Promise<MetadataRoute.Sitemap> {
   const basePath = `${baseUrl}/${segment.target.country}/${segment.target.locale}`;
-  if (segment.resource === "static") {
-    return staticEntries("")
-      .slice(start, end)
-      .map((entry) => ({ ...entry, url: `${basePath}${entry.url}` }));
+  if (segment.resource === "static" || segment.resource === "sellerDirectory") {
+    const entries =
+      segment.resource === "static" ? STATIC_ENTRIES : [SELLER_DIRECTORY_ENTRY];
+    return Promise.all(
+      entries
+        .slice(start, end)
+        .map((entry) =>
+          withStaticAlternates(
+            { ...entry, url: `${basePath}${entry.url}` },
+            entry.url,
+            baseUrl,
+            segment.target,
+            staticAlternates,
+          ),
+        ),
+    );
   }
 
   const relative = await fetchEntryRange(
@@ -465,7 +504,7 @@ export function resolveBaseUrl(): string | undefined {
 function catalogSize(catalog: LocaleCatalog): number {
   return RESOURCE_ORDER.reduce(
     (size, resource) => size + catalog.counts[resource],
-    staticEntries("").length,
+    STATIC_ENTRIES.length + (catalog.sellerDirectory ? 1 : 0),
   );
 }
 
@@ -484,29 +523,60 @@ function intersectRange(
  * Fixed pages listed once per country/locale. The count feeds chunk
  * positioning, so it must not depend on anything but configuration.
  */
-function staticEntries(basePath: string): MetadataRoute.Sitemap {
-  return [
-    { url: basePath, changeFrequency: "daily", priority: 1 },
-    {
-      url: `${basePath}/products`,
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${basePath}/collections`,
-      changeFrequency: "weekly",
-      priority: 0.6,
-    },
-    ...(isMarketplaceEnabled()
-      ? [
-          {
-            url: `${basePath}/sellers`,
-            changeFrequency: "weekly" as const,
-            priority: 0.6,
-          },
-        ]
-      : []),
-  ];
+const STATIC_ENTRIES: SitemapEntry[] = [
+  { url: "", changeFrequency: "daily", priority: 1 },
+  { url: "/products", changeFrequency: "daily", priority: 0.8 },
+  { url: "/collections", changeFrequency: "weekly", priority: 0.6 },
+];
+
+/**
+ * The page that lists the sellers. Placed with the optional resources: it
+ * follows a store setting, which can change between the request that counts
+ * chunks and the one that renders a chunk.
+ */
+const SELLER_DIRECTORY_ENTRY: SitemapEntry = {
+  url: "/sellers",
+  changeFrequency: "weekly",
+  priority: 0.6,
+};
+
+/**
+ * Adds hreflang alternates to a static page. Its path is the same in every
+ * country and locale, so the cluster is the one the page's HTML emits
+ * (`buildHreflangLanguages` without a resolver), built once per path and
+ * shared by every country/locale. An entry whose own URL is not in that
+ * cluster, or a cluster with a single language, gets no alternates.
+ *
+ * Records (products, categories, collections, policies) get none: their
+ * slugs are translated, and confirming each translation costs a Store API
+ * request per record per locale. Their HTML pages carry hreflang instead.
+ */
+async function withStaticAlternates(
+  entry: SitemapEntry,
+  path: string,
+  baseUrl: string,
+  target: CountryLocale,
+  cache: StaticAlternatesCache,
+): Promise<SitemapEntry> {
+  let cluster = cache.get(path);
+  if (!cluster) {
+    cluster = buildHreflangLanguages({
+      storeUrl: baseUrl,
+      country: target.country,
+      locale: target.locale,
+      path,
+    }).catch(() => undefined);
+    cache.set(path, cluster);
+  }
+
+  const languages = await cluster;
+  if (!languages || !Object.values(languages).includes(entry.url)) {
+    return entry;
+  }
+  const languageCount = Object.keys(languages).filter(
+    (language) => language !== "x-default",
+  ).length;
+  return languageCount > 1 ? { ...entry, alternates: { languages } } : entry;
 }
 
 function productEntry(product: SitemapProduct): SitemapEntry {
@@ -596,7 +666,7 @@ async function buildLocaleCatalog(
   const counts = await Promise.all(
     RESOURCE_ORDER.map(async (resource) => {
       const source = RESOURCES[resource];
-      if (!source.enabled()) return 0;
+      if (!(await source.enabled())) return 0;
       const count = getSitemapResourceCount(
         resource,
         target.marketId,
@@ -619,6 +689,7 @@ async function buildLocaleCatalog(
   return {
     marketId: target.marketId,
     ...localeOptions,
+    sellerDirectory: await RESOURCES.sellers.enabled(),
     counts: Object.fromEntries(
       RESOURCE_ORDER.map((resource, index) => [
         resource,

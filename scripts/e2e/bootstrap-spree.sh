@@ -122,9 +122,10 @@ puts "OK: gateway #{gateway.id} (#{gateway.name})"
 RUBY
 fi
 
-# The sample catalog's products vary by color only and are all in stock at
-# full price, so the product page tests for picking a color and a size, a
-# discounted variant and a sold-out one need a product of their own.
+# The product page tests for picking a color and a size, a discounted variant
+# and a sold-out one need options, prices and stock they can count on. The
+# sample catalog's change between Spree versions, so they get a product of
+# their own.
 echo "==> Creating a product with color and size options"
 docker compose exec -T web bin/rails runner - <<'RUBY'
 store = Spree::Store.default
@@ -491,6 +492,10 @@ cafe = node.call('E2E Cafe', 'company')
     postal_code: '10001', phone: '555-555-0100', country_code: 'US', state_code: 'NY'
   )
 end
+
+# A buyer with one company and nothing to choose.
+single = person.call('e2e-company-single@example.com', 'Sol', 'Single')
+cafe.memberships.find_or_initialize_by(customer: single).update!(role: cafe.buyer_role)
 puts "OK: #{company.name} (#{company.memberships.count} members, #{company.invitations.count} invitations)"
 RUBY
 )
@@ -551,6 +556,56 @@ if printf '%s\n' "$price_breaks_output" | grep -q '^OK: price breaks'; then
   price_breaks=true
 fi
 
+# What a company pays shows while browsing only where the Store API takes the
+# company a request is for. On an older image that spec skips itself. E2E Bakery
+# pays $15 for a tray that costs $20, $13 from 24, and orders at least 6. Its
+# catalog lists no products, so it still sees the whole store.
+echo "==> Creating prices for one of a buyer's companies"
+browse_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::Current.respond_to?(:buy_for)
+  puts 'SKIPPED: this Spree does not take a company with a catalog read'
+  exit
+end
+
+store = Spree::Store.default
+product = store.products.find_or_initialize_by(slug: 'e2e-bakery-tray')
+product.assign_attributes(name: 'E2E Bakery Tray', status: 'active', description: 'A product that costs one company less.')
+product.save!
+variant = product.default_variant
+variant.sku = 'E2E-BAKERY-TRAY'
+variant.set_price('USD', 20)
+variant.save!
+stock_item = variant.stock_items.find_or_create_by!(stock_location: Spree::StockLocation.order_default.first)
+stock_item.update!(backorderable: false)
+stock_item.set_count_on_hand(1000)
+store.channels.each { |channel| product.product_publications.find_or_create_by!(channel: channel) }
+
+company = Spree::Company.find_by!(store: store, name: 'E2E Bakery')
+catalog = store.catalogs.find_or_create_by!(name: 'E2E Bakery')
+catalog.update!(active: true)
+catalog.catalog_assignments.find_or_create_by!(assignable: company)
+catalog.quantity_rules.find_or_initialize_by(variant: variant).update!(minimum_order_quantity: 6)
+price_list = Spree::PriceList.find_or_create_by!(store: store, catalog: catalog, name: 'E2E Bakery') { |list| list.status = 'active' }
+{ 1 => 15, 24 => 13 }.each do |min_quantity, amount|
+  Spree::Price.find_or_initialize_by(variant: variant, currency: 'USD', price_list: price_list, min_quantity: min_quantity).update!(amount: amount)
+end
+
+# A customer of its own: the buyer in buying-for.spec.ts has a cart too.
+browser = store.customers.find_or_initialize_by(email: 'e2e-company-browser@example.com')
+browser.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Bea', last_name: 'Browser')
+browser.save!
+[company, Spree::Company.find_by!(store: store, name: 'E2E Cafe')].each do |bought_for|
+  bought_for.memberships.find_or_initialize_by(customer: browser).update!(role: bought_for.buyer_role)
+end
+puts "OK: prices for #{company.name} (#{product.slug})"
+RUBY
+)
+printf '%s\n' "$browse_output"
+browse_as_company=false
+if printf '%s\n' "$browse_output" | grep -q '^OK: prices for'; then
+  browse_as_company=true
+fi
+
 # Customers register companies themselves only where the store lets them, a
 # setting Spree has from 6.2. An older image leaves it, and the spec skips itself.
 echo "==> Letting customers register companies"
@@ -575,6 +630,57 @@ if printf '%s\n' "$registration_output" | grep -q '^OK: company registration'; t
   company_registration=true
 fi
 
+# Members keep their company's tax details in the Store API from 6.2. An older
+# image has no such pages to fill, and the spec skips itself. One company for
+# each time Playwright may try the spec, emptied on every run.
+echo "==> Creating companies with tax details to fill in"
+company_tax_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::TaxExemptionCertificate.column_names.include?('submitted_by_customer')
+  puts 'SKIPPED: this Spree takes no tax details from members'
+  exit
+end
+
+store = Spree::Store.default
+store.tax_exemption_reasons.active.exists? || raise('The store has no tax exemption reason')
+3.times do |attempt|
+  customer = store.customers.find_or_initialize_by(email: "e2e-company-tax-#{attempt}@example.com")
+  customer.assign_attributes(password: 'spree123!', password_confirmation: 'spree123!', first_name: 'Tess', last_name: 'Taxed')
+  customer.save!
+  company = Spree::Company.find_or_create_by!(store: store, name: "E2E Taxed #{attempt}") { |record| record.kind = 'company' }
+  company.memberships.find_or_initialize_by(customer: customer).update!(role: company.admin_role)
+  company.tax_identifiers.destroy_all
+  company.tax_exemption_certificates.destroy_all
+end
+puts 'OK: company tax details'
+RUBY
+)
+printf '%s\n' "$company_tax_output"
+company_tax=false
+if printf '%s\n' "$company_tax_output" | grep -q '^OK: company tax details'; then
+  company_tax=true
+fi
+
+# A store that requires sign-in lets guests read the policies and the fields a
+# sign-up asks for from 6.2. On an older image that spec skips itself.
+echo "==> Checking for sign-up in stores that require sign-in"
+closed_sign_up_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+unless Spree::CustomFieldDefinition.respond_to?(:asked_at_sign_up)
+  puts 'SKIPPED: this Spree keeps the sign-up fields from guests'
+  exit
+end
+
+# The policies the sign-up forms link to and ask shoppers to accept.
+terms = Spree::Store.default.policies.find_or_create_by!(name: 'Terms of Service')
+terms.update!(body: 'E2E terms of service.') if terms.body.blank?
+puts 'OK: sign-up in stores that require sign-in'
+RUBY
+)
+printf '%s\n' "$closed_sign_up_output"
+closed_sign_up=false
+if printf '%s\n' "$closed_sign_up_output" | grep -q '^OK: sign-up'; then
+  closed_sign_up=true
+fi
+
 # The cart looks up order minimums by variant id, which Spree does from 6.2. On
 # an older image the cart half of the spec skips itself.
 echo "==> Checking for products by id"
@@ -588,6 +694,25 @@ printf '%s\n' "$quantity_rules_output"
 cart_quantity_rules=false
 if printf '%s\n' "$quantity_rules_output" | grep -q '^OK: products by id'; then
   cart_quantity_rules=true
+fi
+
+# The storefront shows sellers where the store says so, which Spree has a
+# setting for from 6.2. On an older image the seller specs skip themselves.
+echo "==> Turning on the seller pages"
+seller_pages_output=$(docker compose exec -T web bin/rails runner - <<'RUBY'
+store = Spree::Store.default
+if store.has_preference?(:seller_pages)
+  store.update!(preferred_seller_pages: true)
+  puts 'OK: seller pages'
+else
+  puts 'SKIPPED: this Spree has no setting for seller pages'
+end
+RUBY
+)
+printf '%s\n' "$seller_pages_output"
+seller_pages=false
+if printf '%s\n' "$seller_pages_output" | grep -q '^OK: seller pages'; then
+  seller_pages=true
 fi
 
 echo "==> Creating publishable API key bound to a public channel"
@@ -618,11 +743,14 @@ cat >"$ENV_FILE" <<EOF
 SPREE_API_URL=$SPREE_URL
 SPREE_PUBLISHABLE_KEY=$publishable_key
 STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY:-}
-SPREE_MARKETPLACE_ENABLED=true
 E2E_COMPANY_ROLES=$company_roles
 E2E_COMPANY_REGISTRATION=$company_registration
 E2E_CART_QUANTITY_RULES=$cart_quantity_rules
 E2E_PRICE_BREAKS=$price_breaks
+E2E_COMPANY_TAX=$company_tax
+E2E_BROWSE_AS_COMPANY=$browse_as_company
+E2E_CLOSED_SIGN_UP=$closed_sign_up
+E2E_SELLER_PAGES=$seller_pages
 EOF
 
 echo
