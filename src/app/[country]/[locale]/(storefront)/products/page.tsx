@@ -62,7 +62,13 @@ export default async function ProductsPage({
     <section className={LISTING_SECTION_CLASS_NAME}>
       <ListingHeader
         title={title}
-        description={query ? undefined : t("browseCollection")}
+        description={
+          query ? (
+            <span aria-hidden="true" className="block h-5" />
+          ) : (
+            t("browseCollection")
+          )
+        }
         breadcrumbs={[
           { label: tn("home"), href: basePath },
           allProductsBreadcrumb,
