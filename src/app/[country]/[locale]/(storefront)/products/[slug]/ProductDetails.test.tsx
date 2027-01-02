@@ -256,6 +256,7 @@ describe("ProductDetails", () => {
     expect(topGrid).toHaveClass("xl:grid-cols-12");
     expect(desktopWrapper).toHaveClass("xl:col-span-3");
     expect(desktopWrapper).toHaveClass("xl:col-start-10");
+    expect(desktopWrapper).toHaveClass("xl:row-span-2");
     expect(desktopWrapper).toHaveClass("xl:block");
     expect(desktopWrapper).toHaveClass("xl:sticky");
     expect(desktopWrapper).toHaveClass(

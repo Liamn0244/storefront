@@ -427,7 +427,7 @@ export function ProductDetails({
         {product.description_html && (
           <section
             aria-labelledby="product-description-heading"
-            className="min-w-0 lg:col-span-2 xl:col-span-12 xl:col-start-1 xl:row-start-2"
+            className="min-w-0 lg:col-span-2 xl:col-span-9 xl:col-start-1 xl:row-start-2"
           >
             <h2 className="sr-only" id="product-description-heading">
               {t("description")}
@@ -442,7 +442,7 @@ export function ProductDetails({
           </section>
         )}
         {desktopBenefits ? (
-          <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height)+2rem)] xl:self-start xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:block">
+          <div className="hidden xl:sticky xl:top-[calc(var(--site-header-height)+2rem)] xl:self-start xl:col-span-3 xl:col-start-10 xl:row-start-1 xl:row-span-2 xl:block">
             {desktopBenefits}
           </div>
         ) : null}
