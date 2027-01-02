@@ -283,7 +283,7 @@ function GalleryImageButton({
           src={src}
           alt={image?.alt || productName}
           fill
-          className="object-cover object-center max-lg:landscape:object-contain"
+          className="object-contain object-center"
           fetchPriority={isPriority ? "high" : "auto"}
           loading={isPriority ? "eager" : "lazy"}
           quality={85}
