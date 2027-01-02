@@ -402,9 +402,13 @@ export function buildBreadcrumbJsonLd(
   basePath: string,
   storeUrl: string,
   product?: { name: string; slug: string },
+  labels?: { home?: string },
 ): Record<string, unknown> {
   const items: Array<{ name: string; url: string }> = [
-    { name: "Home", url: buildCanonicalUrl(storeUrl, basePath) },
+    {
+      name: labels?.home ?? "Home",
+      url: buildCanonicalUrl(storeUrl, basePath),
+    },
   ];
 
   if (category.ancestors) {
@@ -454,15 +458,19 @@ export function buildProductBreadcrumbJsonLd(
   basePath: string,
   storeUrl: string,
   product: { name: string; slug: string },
+  labels?: { home?: string; allProducts?: string },
 ): Record<string, unknown> {
   if (category) {
-    return buildBreadcrumbJsonLd(category, basePath, storeUrl, product);
+    return buildBreadcrumbJsonLd(category, basePath, storeUrl, product, labels);
   }
 
   const items = [
-    { name: "Home", url: buildCanonicalUrl(storeUrl, basePath) },
     {
-      name: "All Products",
+      name: labels?.home ?? "Home",
+      url: buildCanonicalUrl(storeUrl, basePath),
+    },
+    {
+      name: labels?.allProducts ?? "All Products",
       url: buildCanonicalUrl(storeUrl, `${basePath}/products`),
     },
     {

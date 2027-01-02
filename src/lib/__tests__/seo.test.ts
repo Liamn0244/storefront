@@ -43,6 +43,7 @@ describe("buildProductBreadcrumbJsonLd", () => {
       "/us/en",
       "https://store.example",
       { name: "Blue Shirt", slug: "blue-shirt" },
+      { home: "Startseite", allProducts: "Alle Produkte" },
     );
 
     expect(schema).toMatchObject({
@@ -50,12 +51,12 @@ describe("buildProductBreadcrumbJsonLd", () => {
       itemListElement: [
         {
           position: 1,
-          name: "Home",
+          name: "Startseite",
           item: "https://store.example/us/en",
         },
         {
           position: 2,
-          name: "All Products",
+          name: "Alle Produkte",
           item: "https://store.example/us/en/products",
         },
         {

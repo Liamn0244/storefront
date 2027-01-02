@@ -73,6 +73,10 @@ describe("FeaturedCategoriesSection", () => {
       "src",
       "https://cdn.example/2.jpg",
     );
+    expect(screen.getByRole("img", { name: "Category 2" })).toHaveAttribute(
+      "sizes",
+      "(min-width: 1280px) 16.666vw, (min-width: 768px) 25vw, 50vw",
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: "featuredCategories" }),
     ).toBeInTheDocument();

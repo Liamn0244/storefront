@@ -64,7 +64,7 @@ export async function FeaturedCategoriesSection({
                 src={imageUrl}
                 alt={category.name}
                 fill
-                sizes="(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw"
+                sizes="(min-width: 1280px) 16.666vw, (min-width: 768px) 25vw, 50vw"
                 className="h-full w-full object-cover object-center transition duration-700 motion-reduce:transition-none group-hover:scale-[1.03]"
               />
             ) : (

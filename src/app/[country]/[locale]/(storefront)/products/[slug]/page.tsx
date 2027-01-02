@@ -1,6 +1,7 @@
 import type { Category } from "@spree/sdk";
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { routeParams } from "@/i18n/route-params";
@@ -62,7 +63,11 @@ export default async function ProductPage({
   const { country, locale, slug } = routeParams(await params);
   const { category_id, variant } = await searchParams;
   const basePath = `/${country}/${locale}`;
-  const sellersShown = await showsSellers(locale);
+  const [sellersShown, tn, tp] = await Promise.all([
+    showsSellers(locale),
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
+    getTranslations({ locale: locale as Locale, namespace: "products" }),
+  ]);
 
   let product;
   try {
@@ -112,6 +117,10 @@ export default async function ProductPage({
             {
               name: product.name,
               slug: product.slug,
+            },
+            {
+              home: tn("home"),
+              allProducts: tp("allProducts"),
             },
           )}
         />
