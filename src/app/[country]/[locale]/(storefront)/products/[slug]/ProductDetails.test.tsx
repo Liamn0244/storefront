@@ -262,7 +262,9 @@ describe("ProductDetails", () => {
     expect(benefits.parentElement).toHaveClass("xl:row-start-1");
     expect(benefits.parentElement).toHaveClass("z-10");
     expect(benefits.parentElement).toHaveClass("xl:sticky");
-    expect(benefits.parentElement).toHaveClass("xl:top-(--site-header-height)");
+    expect(benefits.parentElement).toHaveClass(
+      "xl:top-[calc(var(--site-header-height)+2rem)]",
+    );
   });
 
   it("removes sticky benefits while related products reach the header", () => {
@@ -272,6 +274,7 @@ describe("ProductDetails", () => {
           observer: IntersectionObserver,
         ) => void)
       | null = null;
+    let observerOptions: IntersectionObserverInit | undefined;
 
     class MockIntersectionObserver {
       constructor(
@@ -279,8 +282,10 @@ describe("ProductDetails", () => {
           entries: IntersectionObserverEntry[],
           observer: IntersectionObserver,
         ) => void,
+        options?: IntersectionObserverInit,
       ) {
         observerCallback = callback;
+        observerOptions = options;
       }
 
       observe = vi.fn();
@@ -320,6 +325,7 @@ describe("ProductDetails", () => {
       const benefits = screen.getByText("Benefits section");
       const benefitsWrapper = benefits.parentElement;
       expect(benefitsWrapper).toHaveClass("xl:sticky");
+      expect(observerOptions?.rootMargin).toBe("-149px 0px 0px 0px");
 
       act(() => {
         observerCallback?.(
