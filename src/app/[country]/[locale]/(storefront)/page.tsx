@@ -41,6 +41,7 @@ export default async function HomePage({ params }: HomePageProps) {
       {storeUrl && store.id && (
         <JsonLd data={buildWebSiteJsonLd(store, basePath, storeUrl)} />
       )}
+      <h1 className="sr-only">{store.name}</h1>
       <Suspense
         fallback={
           <div className="pt-16 md:pt-24">

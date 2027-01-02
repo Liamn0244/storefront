@@ -5,14 +5,10 @@ const { getStore } = vi.hoisted(() => ({ getStore: vi.fn() }));
 
 vi.mock("@/lib/data/store", () => ({ getStore }));
 vi.mock("@/lib/data/markets", () => ({ resolveCurrency: async () => "USD" }));
-vi.mock("@/lib/data/collections", () => ({
-  getHeroCollection: async () => null,
-}));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/store")>()),
   getStoreUrl: () => "https://shop.example",
 }));
-vi.mock("@/components/home/HeroSection", () => ({ HeroSection: () => null }));
 vi.mock("@/components/home/CollectionCarouselsSection", () => ({
   CollectionCarouselsSection: () => null,
 }));
@@ -40,6 +36,19 @@ async function renderHomePage(): Promise<ReactElement[]> {
 describe("HomePage", () => {
   beforeEach(() => {
     getStore.mockReset();
+  });
+
+  it("provides a visually hidden page heading", async () => {
+    getStore.mockResolvedValue({ id: "store_1", name: "Acme" });
+
+    const heading = (await renderHomePage()).find(
+      (child) => child.type === "h1",
+    ) as ReactElement<{ className: string; children: ReactNode }> | undefined;
+
+    expect(heading?.props).toMatchObject({
+      className: "sr-only",
+      children: "Acme",
+    });
   });
 
   it("describes the store as a WebSite with a search action", async () => {
