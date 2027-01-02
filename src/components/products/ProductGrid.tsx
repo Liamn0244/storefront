@@ -1,9 +1,9 @@
 import type { CurrencyCode, Product } from "@spree/sdk";
 import { ProductCard } from "./ProductCard";
 
-/** The listing grid: two columns on phones, four from md, eight from xl. */
+/** The listing grid: two columns on phones, four from md, six from xl. */
 export const PRODUCT_GRID_CLASS_NAME =
-  "grid items-stretch grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 md:gap-y-14 xl:grid-cols-8 xl:gap-x-5";
+  "grid items-stretch grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-4 md:gap-x-5 md:gap-y-14 xl:grid-cols-6 xl:gap-x-5";
 
 interface ProductGridProps {
   products: Product[];

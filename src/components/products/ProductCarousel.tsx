@@ -31,7 +31,7 @@ interface ProductCarouselProps {
 
 /** Cards on one desktop page of the carousel. */
 const DESKTOP_MEDIUM_PRODUCTS_PER_PAGE = 4;
-const DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE = 8;
+const DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE = 6;
 const EXTRA_LARGE_MEDIA_QUERY = "(min-width: 80rem)";
 
 function subscribeToExtraLarge(callback: () => void): () => void {
@@ -135,7 +135,7 @@ function DesktopCarousel({
             <ProductCardSkeleton key={i} />
           ))}
         </div>
-        <div className="hidden grid-cols-8 gap-5 xl:grid">
+        <div className="hidden grid-cols-6 gap-5 xl:grid">
           {[...Array(DESKTOP_EXTRA_LARGE_PRODUCTS_PER_PAGE)].map((_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
@@ -164,7 +164,7 @@ function DesktopCarousel({
           {pages.map((page, pageNumber) => (
             <div
               key={pageNumber}
-              className="grid min-w-full grid-cols-4 gap-5 xl:grid-cols-8"
+              className="grid min-w-full grid-cols-4 gap-5 xl:grid-cols-6"
               inert={pageNumber !== currentPage}
             >
               {page.map((product, i) => (

@@ -32,7 +32,7 @@ vi.mock("@/components/products/ProductCard", () => ({
 }));
 
 describe("RelatedProducts", () => {
-  it("uses four columns at md and eight at xl", async () => {
+  it("uses four columns at md and six at xl", async () => {
     const { getProducts } = await import("@/lib/data/products");
     vi.mocked(getProducts).mockResolvedValue({
       data: [],
@@ -60,6 +60,6 @@ describe("RelatedProducts", () => {
     expect(screen.getByRole("heading")).toHaveTextContent("Related products");
     const grid = screen.getByText("Related product").closest("div");
     expect(grid).toHaveClass("md:grid-cols-4");
-    expect(grid).toHaveClass("xl:grid-cols-8");
+    expect(grid).toHaveClass("xl:grid-cols-6");
   });
 });

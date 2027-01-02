@@ -178,11 +178,11 @@ describe("ProductCard", () => {
 
     expect(screen.getByRole("img")).toHaveAttribute(
       "sizes",
-      "(min-width: 1280px) 12.5vw, (min-width: 768px) 25vw, 50vw",
+      "(min-width: 1280px) 16.666vw, (min-width: 768px) 25vw, 50vw",
     );
   });
 
-  it("uses carousel image sizes for four and eight desktop columns", () => {
+  it("uses carousel image sizes for four and six desktop columns", () => {
     render(
       <ProductCard
         product={baseProduct}
@@ -193,7 +193,7 @@ describe("ProductCard", () => {
 
     expect(screen.getByRole("img")).toHaveAttribute(
       "sizes",
-      "(min-width: 1280px) 12.5vw, (min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
+      "(min-width: 1280px) 16.666vw, (min-width: 1024px) 25vw, (min-width: 640px) 42vw, 72vw",
     );
   });
 
