@@ -267,37 +267,14 @@ describe("ProductDetails", () => {
     );
   });
 
-  it("removes sticky benefits while related products reach the header", () => {
-    let observerCallback:
-      | ((
-          entries: IntersectionObserverEntry[],
-          observer: IntersectionObserver,
-        ) => void)
-      | null = null;
-    let observerOptions: IntersectionObserverInit | undefined;
+  it("removes sticky benefits where its bottom reaches related products", () => {
+    const relatedTop = 1000;
+    Object.defineProperty(window, "scrollY", {
+      value: 0,
+      writable: true,
+      configurable: true,
+    });
 
-    class MockIntersectionObserver {
-      constructor(
-        callback: (
-          entries: IntersectionObserverEntry[],
-          observer: IntersectionObserver,
-        ) => void,
-        options?: IntersectionObserverInit,
-      ) {
-        observerCallback = callback;
-        observerOptions = options;
-      }
-
-      observe = vi.fn();
-      disconnect = vi.fn();
-      unobserve = vi.fn();
-      takeRecords = () => [];
-      root = null;
-      rootMargin = "";
-      thresholds = [];
-    }
-
-    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockReturnValue({
@@ -312,6 +289,32 @@ describe("ProductDetails", () => {
       }),
     );
 
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const top = this.textContent?.includes("Related section")
+          ? relatedTop
+          : this.textContent?.includes("Benefits section")
+            ? 141
+            : 0;
+        const bottom = this.textContent?.includes("Related section")
+          ? relatedTop + 36
+          : this.textContent?.includes("Benefits section")
+            ? 607
+            : 0;
+        return {
+          x: 0,
+          y: top,
+          left: 0,
+          top,
+          right: 0,
+          bottom,
+          width: 0,
+          height: bottom - top,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
     try {
       render(
         <ProductDetails
@@ -325,24 +328,33 @@ describe("ProductDetails", () => {
       const benefits = screen.getByText("Benefits section");
       const benefitsWrapper = benefits.parentElement;
       expect(benefitsWrapper).toHaveClass("xl:sticky");
-      expect(observerOptions?.rootMargin).toBe("-149px 0px 0px 0px");
 
+      Object.defineProperty(window, "scrollY", {
+        value: 393,
+        writable: true,
+        configurable: true,
+      });
       act(() => {
-        observerCallback?.(
-          [{ isIntersecting: true } as IntersectionObserverEntry],
-          {} as IntersectionObserver,
-        );
+        fireEvent.scroll(window);
       });
       expect(benefitsWrapper).not.toHaveClass("xl:sticky");
 
+      Object.defineProperty(window, "scrollY", {
+        value: 0,
+        writable: true,
+        configurable: true,
+      });
       act(() => {
-        observerCallback?.(
-          [{ isIntersecting: false } as IntersectionObserverEntry],
-          {} as IntersectionObserver,
-        );
+        fireEvent.scroll(window);
       });
       expect(benefitsWrapper).toHaveClass("xl:sticky");
     } finally {
+      rectSpy.mockRestore();
+      Object.defineProperty(window, "scrollY", {
+        value: 0,
+        writable: true,
+        configurable: true,
+      });
       vi.unstubAllGlobals();
     }
   });

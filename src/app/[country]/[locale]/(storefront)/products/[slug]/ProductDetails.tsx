@@ -132,7 +132,10 @@ export function ProductDetails({
   const recipientReady =
     !product.gift_card || isRecipientDraftComplete(recipientDraft);
   const relatedWrapperRef = useRef<HTMLDivElement | null>(null);
+  const benefitsWrapperRef = useRef<HTMLDivElement | null>(null);
   const [benefitsSticky, setBenefitsSticky] = useState(true);
+  const benefitsStickyRef = useRef(true);
+  const stickyThresholdRef = useRef<number | null>(null);
 
   const trackView = useEffectEvent(() => {
     // A `?variant=` link to another variant reports the one on screen; a
@@ -156,48 +159,65 @@ export function ProductDetails({
   }, [product.id]);
 
   useEffect(() => {
-    if (
-      typeof IntersectionObserver === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
+    if (typeof window.matchMedia !== "function") return;
 
     const desktop = window.matchMedia("(min-width:80rem)");
-    let observer: IntersectionObserver | undefined;
 
-    const syncBenefitsPosition = () => {
-      observer?.disconnect();
-
+    const measureStickyThreshold = () => {
       if (!desktop.matches) {
+        stickyThresholdRef.current = null;
+        return;
+      }
+
+      const benefitsWrapper = benefitsWrapperRef.current;
+      const relatedWrapper = relatedWrapperRef.current;
+      if (!benefitsWrapper || !relatedWrapper) {
+        stickyThresholdRef.current = null;
+        return;
+      }
+
+      const benefitsBottom = benefitsWrapper.getBoundingClientRect().bottom;
+      const relatedDocumentTop =
+        relatedWrapper.getBoundingClientRect().top + window.scrollY;
+      stickyThresholdRef.current = relatedDocumentTop - benefitsBottom;
+    };
+
+    const updateBenefitsPosition = () => {
+      if (!desktop.matches) {
+        benefitsStickyRef.current = false;
         setBenefitsSticky(false);
         return;
       }
 
-      setBenefitsSticky(true);
-      const relatedWrapper = relatedWrapperRef.current;
-      if (!relatedWrapper) return;
+      const threshold = stickyThresholdRef.current;
+      if (threshold === null) {
+        return;
+      }
 
-      const header = document.querySelector("header");
-      const headerHeight = Math.ceil(
-        header?.getBoundingClientRect().height ?? 117,
-      );
+      if (window.scrollY >= threshold) {
+        benefitsStickyRef.current = false;
+        setBenefitsSticky(false);
+      } else {
+        benefitsStickyRef.current = true;
+        setBenefitsSticky(true);
+      }
+    };
 
-      observer = new IntersectionObserver(
-        ([entry]) => setBenefitsSticky(!entry.isIntersecting),
-        {
-          rootMargin: `-${headerHeight + 32}px 0px 0px 0px`,
-          threshold: 0,
-        },
-      );
-      observer.observe(relatedWrapper);
+    const syncBenefitsPosition = () => {
+      measureStickyThreshold();
+      updateBenefitsPosition();
     };
 
     syncBenefitsPosition();
+    window.addEventListener("scroll", updateBenefitsPosition, {
+      passive: true,
+    });
+    window.addEventListener("resize", syncBenefitsPosition);
     desktop.addEventListener("change", syncBenefitsPosition);
 
     return () => {
-      observer?.disconnect();
+      window.removeEventListener("scroll", updateBenefitsPosition);
+      window.removeEventListener("resize", syncBenefitsPosition);
       desktop.removeEventListener("change", syncBenefitsPosition);
     };
   }, []);
@@ -500,6 +520,7 @@ export function ProductDetails({
       ) : null}
       {benefits ? (
         <div
+          ref={benefitsWrapperRef}
           className={cn(
             "relative z-10 self-start xl:col-span-3 xl:col-start-10 xl:row-start-1",
             benefitsSticky &&
