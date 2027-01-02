@@ -10,6 +10,7 @@ export default function ProductsLoading(): React.JSX.Element {
           <div className="h-9 w-2/3 max-w-xl animate-pulse bg-muted motion-reduce:animate-none md:h-11 xl:h-12" />
           <div className="h-5 w-14 animate-pulse bg-muted motion-reduce:animate-none md:h-6 md:w-16" />
         </div>
+        <div className="h-5 w-64 animate-pulse bg-muted motion-reduce:animate-none" />
       </div>
       <ProductListingSkeleton />
     </section>
