@@ -29,7 +29,7 @@ export function AuthShell({
             </p>
           )}
           <h1
-            className={`text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl ${label ? "mt-4" : ""}`}
+            className={`text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl ${label ? "mt-4" : ""}`}
           >
             {title}
           </h1>

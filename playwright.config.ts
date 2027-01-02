@@ -5,6 +5,13 @@ import { defineConfig, devices } from "@playwright/test";
 // up), so load the same file the dev server boots with.
 if (existsSync(".env.e2e")) process.loadEnvFile(".env.e2e");
 
+const macBook13DesktopChrome = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 1680, height: 1050 },
+  screen: { width: 3360, height: 2100 },
+  deviceScaleFactor: 2,
+};
+
 /**
  * Playwright config for the storefront E2E suite.
  *
@@ -33,19 +40,20 @@ export default defineConfig({
     baseURL: "http://localhost:3001",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    viewport: { width: 1680, height: 1050 },
   },
   projects: [
     {
       name: "chromium",
       testIgnore: "storefront-access.spec.ts",
-      use: { ...devices["Desktop Chrome"] },
+      use: macBook13DesktopChrome,
     },
     {
       // Closes the store to guests, so it waits for every other spec.
       name: "storefront-access",
       testMatch: "storefront-access.spec.ts",
       dependencies: ["chromium"],
-      use: { ...devices["Desktop Chrome"] },
+      use: macBook13DesktopChrome,
     },
   ],
   webServer: {

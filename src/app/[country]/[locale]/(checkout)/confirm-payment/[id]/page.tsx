@@ -84,7 +84,7 @@ export default function ConfirmPaymentPage({
         aria-hidden="true"
         className="h-8 w-8 animate-spin text-muted-foreground motion-reduce:animate-none"
       />
-      <h1 className="mt-5 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+      <h1 className="mt-5 text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
         {t("confirmingPayment")}
       </h1>
     </section>

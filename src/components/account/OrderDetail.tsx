@@ -103,7 +103,7 @@ export async function OrderDetail({
       <div className="grid gap-6 xl:grid-cols-5">
         <AccountSurface className="xl:col-span-3">
           <p className={accountEyebrowClassName}>{t("order")}</p>
-          <h1 className="mt-3 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+          <h1 className="mt-3 text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
             {t("orderTitle", { number: purchase.number })}
           </h1>
           <p className="mt-3 text-body font-light text-muted-foreground">

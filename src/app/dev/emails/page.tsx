@@ -17,7 +17,7 @@ export default function EmailPreviewIndex() {
         padding: "40px 20px",
       }}
     >
-      <h1 style={{ fontSize: "24px", marginBottom: "8px" }}>Email Previews</h1>
+      <h1 style={{ fontSize: "20px", marginBottom: "8px" }}>Email Previews</h1>
       <p style={{ color: "#6b7280", marginBottom: "24px" }}>
         Dev-only previews of transactional email templates. Renders the same
         templates used by webhook handlers, with sample data.

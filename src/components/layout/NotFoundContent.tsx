@@ -23,7 +23,7 @@ export function NotFoundContent({
           <p className="text-xs leading-4 font-normal uppercase text-muted-foreground">
             {t("eyebrow")}
           </p>
-          <h1 className="text-2xl leading-tight font-normal break-words text-foreground md:text-3xl">
+          <h1 className="text-xl leading-tight font-normal break-words text-foreground md:text-2xl">
             {t("title")}
           </h1>
           <p className="mx-auto max-w-md text-xs leading-6 text-muted-foreground">

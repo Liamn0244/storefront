@@ -126,7 +126,7 @@ export default async function PolicyPage({
           currentClassName="truncate text-foreground"
           linkClassName="truncate transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
         />
-        <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl xl:text-5xl">
+        <h1 className="text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl xl:text-4xl">
           {policy.name}
         </h1>
       </header>

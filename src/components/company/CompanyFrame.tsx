@@ -72,7 +72,12 @@ export async function CompanyFrame({
             <p className={accountEyebrowClassName}>
               {parent ? t("partOf", { company: parent.name }) : t("title")}
             </p>
-            <Name className="mt-3 text-2xl leading-tight font-light tracking-tight break-words text-foreground">
+            <Name
+              className={cn(
+                "mt-3 leading-tight font-light tracking-tight break-words text-foreground",
+                section ? "text-2xl" : "text-xl",
+              )}
+            >
               {company.name}
             </Name>
             {/* Its own status; the overview explains one above it. */}

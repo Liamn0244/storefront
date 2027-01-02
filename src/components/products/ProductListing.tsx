@@ -366,7 +366,7 @@ export function ListingHeader({
           <h1
             title={logo ? title : undefined}
             className={cn(
-              "min-w-0 text-3xl leading-tight font-light tracking-tight text-foreground md:text-4xl xl:text-5xl",
+              "min-w-0 text-2xl leading-tight font-light tracking-tight text-foreground md:text-3xl xl:text-4xl",
               logo
                 ? "truncate max-md:tracking-tight md:overflow-visible md:break-words md:text-balance md:whitespace-normal"
                 : "break-words text-balance",

@@ -73,7 +73,7 @@ export function CartPageContent({
     return (
       <section className="w-full px-5 py-10 md:px-8 lg:py-14">
         <div className="mx-auto max-w-3xl border-y border-border py-16 text-center sm:py-24">
-          <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+          <h1 className="text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
             {t("emptyCart")}
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-body font-light text-muted-foreground">
@@ -101,7 +101,7 @@ export function CartPageContent({
     <section className="w-full px-5 py-8 md:px-8 lg:py-12">
       <div className="space-y-6 lg:space-y-8">
         <header className="space-y-4">
-          <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+          <h1 className="text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
             {t("shoppingCart")}
             <span className="ml-3 inline-block font-light text-muted-foreground">
               {t("itemCount", { count: itemCount })}

@@ -101,7 +101,7 @@ function StatusCard({
       <CardHeader className="text-center">
         {title && (
           <CardTitle>
-            <h1>{title}</h1>
+            <h1 className="text-lg leading-tight">{title}</h1>
           </CardTitle>
         )}
         <CardDescription>{description}</CardDescription>
@@ -333,7 +333,7 @@ export default function ResumeAgentCartPage() {
     <PageCard>
       <CardHeader className="text-center">
         <CardTitle>
-          <h1>{t("title")}</h1>
+          <h1 className="text-lg leading-tight">{t("title")}</h1>
         </CardTitle>
         <CardDescription>
           {cart.agent_name

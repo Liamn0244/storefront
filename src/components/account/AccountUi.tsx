@@ -83,7 +83,13 @@ export function AccountSectionHeader({
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <Heading className="text-xl font-light tracking-tight text-foreground">
+        <Heading
+          className={
+            Heading === "h1"
+              ? "text-lg font-light tracking-tight text-foreground"
+              : "text-xl font-light tracking-tight text-foreground"
+          }
+        >
           {title}
         </Heading>
         {description && (
@@ -135,7 +141,13 @@ export function AccountEmptyState({
           {icon}
         </div>
       )}
-      <Heading className="mt-5 text-xl font-light tracking-tight text-foreground">
+      <Heading
+        className={
+          Heading === "h1"
+            ? "mt-5 text-lg font-light tracking-tight text-foreground"
+            : "mt-5 text-xl font-light tracking-tight text-foreground"
+        }
+      >
         {title}
       </Heading>
       {description && (

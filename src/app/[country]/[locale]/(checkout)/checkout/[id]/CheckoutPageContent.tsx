@@ -1209,7 +1209,7 @@ function CheckoutPageContentInner({
   if (error && !cart) {
     return (
       <section className="flex flex-col items-center justify-center py-12 text-center">
-        <h1 className="mt-4 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+        <h1 className="mt-4 text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
           {t("checkoutError")}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-body font-light text-muted-foreground">
@@ -1228,7 +1228,7 @@ function CheckoutPageContentInner({
   if (!cart.items || cart.items.length === 0) {
     return (
       <section className="flex flex-col items-center justify-center py-12 text-center">
-        <h1 className="mt-4 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+        <h1 className="mt-4 text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
           {t("emptyCart")}
         </h1>
         <p className="mx-auto mt-4 max-w-md text-body font-light text-muted-foreground">

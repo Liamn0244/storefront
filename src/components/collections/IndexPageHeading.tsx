@@ -35,7 +35,7 @@ export function IndexPageHeading({
         />
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-        <h1 className="min-w-0 text-3xl leading-tight font-light tracking-tight break-words text-balance text-foreground md:text-4xl xl:text-5xl">
+        <h1 className="min-w-0 text-2xl leading-tight font-light tracking-tight break-words text-balance text-foreground md:text-3xl xl:text-4xl">
           {title}
         </h1>
         {count !== undefined && count > 0 && (

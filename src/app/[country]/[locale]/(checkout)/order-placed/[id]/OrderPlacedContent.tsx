@@ -133,7 +133,7 @@ export function OrderPlacedContent({
   if (!purchase) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-5.5rem)] w-full max-w-checkout flex-col items-center justify-center px-6 py-14 text-center lg:px-14">
-        <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+        <h1 className="text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
           {t(error)}
         </h1>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -168,7 +168,7 @@ export function OrderPlacedContent({
         <p className="text-[0.8125rem] leading-4 font-normal text-muted-foreground uppercase">
           {t("orderNumber", { number: purchase.number })}
         </p>
-        <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl">
+        <h1 className="text-2xl leading-tight font-light tracking-tight break-words text-foreground md:text-3xl">
           {customerName
             ? t("thanksForOrder", { name: customerName.split(" ")[0] })
             : t("thanksForOrderAnonymous")}
