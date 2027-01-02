@@ -32,10 +32,10 @@ describe("ProductCarousel", () => {
     );
 
     expect(html.match(/<h3/g)).toHaveLength(16);
-    expect(html.match(/data-skeleton=/g)).toHaveLength(12);
+    expect(html.match(/data-skeleton=/g)).toHaveLength(10);
   });
 
-  it("uses four desktop skeleton cards below xl and eight at xl", () => {
+  it("uses four desktop skeleton cards below xl and six at xl", () => {
     const { container } = render(<ProductCarouselSkeleton />);
     const medium = container.querySelector(
       ".lg\\:grid.xl\\:hidden",
@@ -43,7 +43,7 @@ describe("ProductCarousel", () => {
     const extraLarge = container.querySelector(".xl\\:grid") as HTMLElement;
 
     expect(medium.children).toHaveLength(4);
-    expect(extraLarge.children).toHaveLength(8);
+    expect(extraLarge.children).toHaveLength(6);
   });
 
   it("pages through four cards at a time on desktop", () => {
@@ -74,7 +74,7 @@ describe("ProductCarousel", () => {
     ).toBeInTheDocument();
   });
 
-  it("pages through eight cards at a time at extra-large widths", () => {
+  it("pages through six cards at a time at extra-large widths", () => {
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockImplementation((query: string) => ({
@@ -89,12 +89,12 @@ describe("ProductCarousel", () => {
       <ProductCarousel products={products(16)} basePath="/us/en" />,
     );
     const desktop = container.querySelector(".lg\\:block") as HTMLElement;
-    const pages = desktop.querySelectorAll(".xl\\:grid-cols-8");
+    const pages = desktop.querySelectorAll(".xl\\:grid-cols-6");
 
-    expect(pages).toHaveLength(2);
+    expect(pages).toHaveLength(3);
     expect(
       within(pages[0] as HTMLElement).getAllByRole("heading"),
-    ).toHaveLength(8);
+    ).toHaveLength(6);
     expect(pages[1]).toHaveAttribute("inert");
   });
 

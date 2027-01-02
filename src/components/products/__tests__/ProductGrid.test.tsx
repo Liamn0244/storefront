@@ -16,7 +16,7 @@ vi.mock("@/components/products/ProductCardSkeleton", () => ({
 }));
 
 describe("ProductGrid", () => {
-  it("uses four columns at md and eight at xl", () => {
+  it("uses four columns at md and six at xl", () => {
     const product = {
       id: "prod-1",
       name: "T-Shirt",
@@ -26,7 +26,7 @@ describe("ProductGrid", () => {
     const grid = container.firstElementChild;
 
     expect(grid).toHaveClass("md:grid-cols-4");
-    expect(grid).toHaveClass("xl:grid-cols-8");
+    expect(grid).toHaveClass("xl:grid-cols-6");
   });
 
   it("renders one skeleton card per first-page product", () => {

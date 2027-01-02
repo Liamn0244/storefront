@@ -3,7 +3,7 @@ import { ProductCardSkeleton } from "@/components/products/ProductCardSkeleton";
 
 /**
  * Shelf placeholder in the carousel's layouts: four cards below xl,
- * eight cards at xl and above, and a horizontal row below lg.
+ * six cards at xl and above, and a horizontal row below lg.
  */
 export function ProductCarouselSkeleton(): React.JSX.Element {
   return (
@@ -13,8 +13,8 @@ export function ProductCarouselSkeleton(): React.JSX.Element {
           <ProductCardSkeleton key={i} />
         ))}
       </div>
-      <div className="hidden grid-cols-8 gap-5 px-8 xl:grid">
-        {[...Array(8)].map((_, i) => (
+      <div className="hidden grid-cols-6 gap-5 px-8 xl:grid">
+        {[...Array(6)].map((_, i) => (
           <ProductCardSkeleton key={i} />
         ))}
       </div>
