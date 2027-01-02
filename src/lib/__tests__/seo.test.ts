@@ -1,8 +1,16 @@
-import type { CustomField, Price, Product, Store, Variant } from "@spree/sdk";
+import type {
+  Category,
+  CustomField,
+  Price,
+  Product,
+  Store,
+  Variant,
+} from "@spree/sdk";
 import { describe, expect, it } from "vitest";
 import {
   buildItemListJsonLd,
   buildOrganizationJsonLd,
+  buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
   buildWebSiteJsonLd,
   gtinFromBarcode,
@@ -27,6 +35,70 @@ const baseStore: Store = {
   company_registration: false,
   seller_pages: false,
 };
+
+describe("buildProductBreadcrumbJsonLd", () => {
+  it("uses the all-products fallback when a product has no category", () => {
+    const schema = buildProductBreadcrumbJsonLd(
+      undefined,
+      "/us/en",
+      "https://store.example",
+      { name: "Blue Shirt", slug: "blue-shirt" },
+    );
+
+    expect(schema).toMatchObject({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          position: 1,
+          name: "Home",
+          item: "https://store.example/us/en",
+        },
+        {
+          position: 2,
+          name: "All Products",
+          item: "https://store.example/us/en/products",
+        },
+        {
+          position: 3,
+          name: "Blue Shirt",
+          item: "https://store.example/us/en/products/blue-shirt",
+        },
+      ],
+    });
+  });
+
+  it("keeps the category trail for categorized products", () => {
+    const category = {
+      id: "ctg_shirts",
+      name: "Shirts",
+      permalink: "shirts",
+      ancestors: [
+        {
+          id: "ctg_clothing",
+          name: "Clothing",
+          permalink: "clothing",
+          is_root: false,
+        },
+      ],
+    } as Category;
+
+    const schema = buildProductBreadcrumbJsonLd(
+      category,
+      "/us/en",
+      "https://store.example",
+      { name: "Blue Shirt", slug: "blue-shirt" },
+    );
+
+    expect(schema).toMatchObject({
+      itemListElement: [
+        { position: 1, name: "Home" },
+        { position: 2, name: "Clothing" },
+        { position: 3, name: "Shirts" },
+        { position: 4, name: "Blue Shirt" },
+      ],
+    });
+  });
+});
 
 describe("socialProfileUrl", () => {
   it.each([

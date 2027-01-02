@@ -45,8 +45,8 @@ function variant(
 }
 
 describe("selectRelatedProducts", () => {
-  it("shows eight related products", () => {
-    expect(RELATED_PRODUCTS_LIMIT).toBe(8);
+  it("shows twelve related products", () => {
+    expect(RELATED_PRODUCTS_LIMIT).toBe(12);
   });
 
   const products = ["a", "b", "c", "d", "e"].map((id) => ({ id }));

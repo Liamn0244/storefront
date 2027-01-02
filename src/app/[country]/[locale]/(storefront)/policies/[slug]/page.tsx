@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { BreadcrumbNav } from "@/components/navigation/BreadcrumbNav";
 import { routeParams } from "@/i18n/route-params";
 import { storeApiOptions } from "@/lib/codes";
 import { cachedGetPolicy, getPolicy } from "@/lib/data/policies";
@@ -100,9 +101,11 @@ export default async function PolicyPage({
   params,
 }: PolicyPageProps): Promise<React.JSX.Element> {
   const { country, slug, locale } = routeParams(await params);
-  const [policy, t] = await Promise.all([
+  const basePath = `/${country}/${locale}`;
+  const [policy, t, tNavigation] = await Promise.all([
     getPolicy(slug, storeApiOptions({ country, locale })),
     getTranslations({ locale: locale as Locale, namespace: "policies" }),
+    getTranslations({ locale: locale as Locale, namespace: "navigation" }),
   ]);
 
   if (!policy) {
@@ -112,10 +115,18 @@ export default async function PolicyPage({
   return (
     <>
       <header className="mx-auto w-full max-w-7xl px-5 py-10 md:px-8 md:py-16">
-        <p className="text-[0.8125rem] leading-4 font-normal uppercase text-muted-foreground">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-6 text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl xl:text-5xl">
+        <BreadcrumbNav
+          items={[
+            { label: tNavigation("home"), href: basePath },
+            { label: t("eyebrow") },
+            { label: policy.name },
+          ]}
+          label={tNavigation("breadcrumb")}
+          className="mb-6 text-sm text-muted-foreground md:mb-8"
+          currentClassName="truncate text-foreground"
+          linkClassName="truncate transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+        />
+        <h1 className="text-3xl leading-tight font-light tracking-tight break-words text-foreground md:text-4xl xl:text-5xl">
           {policy.name}
         </h1>
       </header>

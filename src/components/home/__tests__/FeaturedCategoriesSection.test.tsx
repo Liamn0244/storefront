@@ -79,7 +79,7 @@ describe("FeaturedCategoriesSection", () => {
     const grid = links[0].parentElement;
     expect(grid).toHaveClass("grid-cols-2");
     expect(grid).toHaveClass("md:grid-cols-4");
-    expect(grid).toHaveClass("xl:grid-cols-8");
+    expect(grid).toHaveClass("xl:grid-cols-6");
     const section = screen
       .getByRole("heading", { level: 2 })
       .closest("section");

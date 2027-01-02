@@ -2,7 +2,7 @@ import type { Media, OptionValue, Product, Variant } from "@spree/sdk";
 import { VARIANT_SEARCH_PARAM } from "@/lib/seo";
 
 /** Products shown under "Related Products" on the product page. */
-export const RELATED_PRODUCTS_LIMIT = 8;
+export const RELATED_PRODUCTS_LIMIT = 12;
 
 /** One swatch on a product card: a colour value and the variant it shows. */
 export type ProductColorVariant = {

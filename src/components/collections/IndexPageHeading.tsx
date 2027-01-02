@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import {
+  type BreadcrumbItem,
+  BreadcrumbNav,
+} from "@/components/navigation/BreadcrumbNav";
 
 /** Heading of a directory page (collections, sellers). */
 export function IndexPageHeading({
@@ -6,6 +10,8 @@ export function IndexPageHeading({
   count,
   countLabel,
   children,
+  breadcrumbs = [],
+  breadcrumbLabel = "Breadcrumb",
 }: {
   title: string;
   /** Shown as a grey "(N)" beside the title. */
@@ -13,9 +19,21 @@ export function IndexPageHeading({
   /** What screen readers hear for the count, such as "12 sellers". */
   countLabel?: string;
   children?: ReactNode;
+  breadcrumbs?: BreadcrumbItem[];
+  /** Accessible name of the breadcrumb navigation. */
+  breadcrumbLabel?: string;
 }): React.JSX.Element {
   return (
     <header className="w-full px-5 pt-10 pb-10 md:px-8 md:pt-16 md:pb-14">
+      {breadcrumbs.length > 0 && (
+        <BreadcrumbNav
+          items={breadcrumbs}
+          label={breadcrumbLabel}
+          className="mb-6 text-sm text-muted-foreground md:mb-8"
+          currentClassName="truncate text-foreground"
+          linkClassName="truncate transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
+        />
+      )}
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
         <h1 className="min-w-0 text-3xl leading-tight font-light tracking-tight break-words text-balance text-foreground md:text-4xl xl:text-5xl">
           {title}

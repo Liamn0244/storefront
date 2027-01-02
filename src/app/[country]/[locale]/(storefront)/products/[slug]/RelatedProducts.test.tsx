@@ -19,7 +19,7 @@ vi.mock("@/lib/data/products", () => ({
 }));
 
 vi.mock("@/lib/utils/product-card", () => ({
-  RELATED_PRODUCTS_LIMIT: 8,
+  RELATED_PRODUCTS_LIMIT: 12,
   selectRelatedProducts: () => [
     { id: "prod-1", name: "Related product", slug: "related-product" },
   ],
@@ -40,7 +40,7 @@ describe("RelatedProducts", () => {
         count: 1,
         pages: 1,
         page: 1,
-        limit: 8,
+        limit: 12,
         from: 1,
         to: 1,
         in: 1,

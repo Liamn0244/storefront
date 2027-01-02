@@ -445,6 +445,44 @@ export function buildBreadcrumbJsonLd(
   };
 }
 
+/**
+ * Build the product page BreadcrumbList, including an all-products fallback
+ * when Spree does not assign the product to a category.
+ */
+export function buildProductBreadcrumbJsonLd(
+  category: Category | undefined,
+  basePath: string,
+  storeUrl: string,
+  product: { name: string; slug: string },
+): Record<string, unknown> {
+  if (category) {
+    return buildBreadcrumbJsonLd(category, basePath, storeUrl, product);
+  }
+
+  const items = [
+    { name: "Home", url: buildCanonicalUrl(storeUrl, basePath) },
+    {
+      name: "All Products",
+      url: buildCanonicalUrl(storeUrl, `${basePath}/products`),
+    },
+    {
+      name: product.name,
+      url: buildCanonicalUrl(storeUrl, `${basePath}/products/${product.slug}`),
+    },
+  ];
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
 /** A profile handle as merchants type it, with or without a leading `@`. */
 const PROFILE_HANDLE = /^@?([\w.-]+)$/;
 

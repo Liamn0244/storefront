@@ -89,7 +89,7 @@ export async function FeaturedCategoriesSection({
         </h2>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-10 px-5 md:grid-cols-4 md:gap-x-5 md:px-8 xl:grid-cols-8 xl:gap-x-5">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 px-5 md:grid-cols-4 md:gap-x-5 md:px-8 xl:grid-cols-6 xl:gap-x-5">
         {content}
       </div>
     </section>

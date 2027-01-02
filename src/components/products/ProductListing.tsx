@@ -10,7 +10,10 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { type ReactElement, type ReactNode, Suspense } from "react";
-import { IntentLink } from "@/components/navigation/IntentLink";
+import {
+  type BreadcrumbItem,
+  BreadcrumbNav,
+} from "@/components/navigation/BreadcrumbNav";
 import { InfiniteProductList } from "@/components/products/InfiniteProductList";
 import { ListingAnalytics } from "@/components/products/ListingAnalytics";
 import { ListingFilterBar } from "@/components/products/ListingFilterBar";
@@ -291,11 +294,7 @@ export async function ListingCount({
  * header bleed out of it with matching negative margins. */
 export const LISTING_SECTION_CLASS_NAME = "w-full px-5 pb-16 md:px-8";
 
-export interface ListingBreadcrumb {
-  label: string;
-  /** Omitted for the current page. */
-  href?: string;
-}
+export type ListingBreadcrumb = BreadcrumbItem;
 
 interface ListingHeaderProps {
   title: string;
@@ -343,8 +342,8 @@ export function ListingHeader({
   return (
     <header className={cn("pt-10 md:pt-16", className)}>
       {breadcrumbs.length > 0 && (
-        <ListingBreadcrumbs
-          breadcrumbs={breadcrumbs}
+        <BreadcrumbNav
+          items={breadcrumbs}
           label={breadcrumbLabel}
           className="mb-6 text-sm text-muted-foreground md:mb-8"
           currentClassName="truncate text-foreground"
@@ -402,45 +401,5 @@ export function ListingHeader({
 
       {children}
     </header>
-  );
-}
-
-function ListingBreadcrumbs({
-  breadcrumbs,
-  label,
-  className,
-  currentClassName,
-  linkClassName,
-}: {
-  breadcrumbs: ListingBreadcrumb[];
-  label: string;
-  className: string;
-  currentClassName?: string;
-  linkClassName: string;
-}): ReactElement {
-  return (
-    <nav aria-label={label} className={className}>
-      <ol className="flex flex-wrap items-center gap-2">
-        {breadcrumbs.map((breadcrumb, index) => (
-          <li
-            key={`${index}-${breadcrumb.label}`}
-            className={
-              index > 0 ? "flex min-w-0 items-center gap-2" : "min-w-0"
-            }
-          >
-            {index > 0 && <span aria-hidden="true">/</span>}
-            {breadcrumb.href ? (
-              <IntentLink href={breadcrumb.href} className={linkClassName}>
-                {breadcrumb.label}
-              </IntentLink>
-            ) : (
-              <span aria-current="page" className={currentClassName}>
-                {breadcrumb.label}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
   );
 }

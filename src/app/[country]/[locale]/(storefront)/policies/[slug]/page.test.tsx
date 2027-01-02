@@ -1,11 +1,24 @@
 import type { Policy } from "@spree/sdk";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPolicy } from "@/lib/data/policies";
 import { buildLocalizedAlternates } from "@/lib/metadata/alternates";
-import { generateMetadata } from "./page";
+import PolicyPage, { generateMetadata } from "./page";
 
 vi.mock("next-intl/server", () => ({
-  getTranslations: vi.fn(),
+  getTranslations: vi.fn(
+    async ({ namespace }: { namespace: "navigation" | "policies" }) =>
+      (key: string) => {
+        if (namespace === "navigation") {
+          return key === "home"
+            ? "Home"
+            : key === "breadcrumb"
+              ? "Breadcrumb"
+              : key;
+        }
+        return key === "eyebrow" ? "Store policies" : key;
+      },
+  ),
 }));
 
 vi.mock("@/lib/data/policies", () => ({
@@ -92,5 +105,27 @@ describe("policy metadata", () => {
       country: "US",
       locale: "en",
     });
+  });
+
+  it("renders a complete policy breadcrumb", async () => {
+    const page = await PolicyPage({
+      params: Promise.resolve({
+        country: "us",
+        locale: "en",
+        slug: "privacy-policy",
+      }),
+    });
+    render(page);
+
+    const navigation = screen.getByRole("navigation", {
+      name: "Breadcrumb",
+    });
+    expect(navigation.querySelector('a[href="/us/en"]')).toHaveTextContent(
+      "Home",
+    );
+    expect(navigation).toHaveTextContent("Store policies");
+    expect(navigation.querySelector('[aria-current="page"]')).toHaveTextContent(
+      "Privacy Policy",
+    );
   });
 });
